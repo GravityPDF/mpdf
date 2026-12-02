@@ -440,6 +440,7 @@ Bugfixes
 * Text was kerned twice, drawing its pairs too close, when it followed text with no GPOS kerning of its own in a font that also has a `kern` table. [#872]
 * A character added to Unicode since 6.1 was read as unassigned. [#99] [#101] [#103]
 * The `lang` attribute now selects the language system HarfBuzz would for variant, script, region and extended language subtags. That includes ZHH, ZHS, ZHT and ZHTM for Chinese. [#191] [#201] [#206] [#218] [#220] [#221]
+* Text after a `<br>` inside an inline element with `dir`, such as `<span dir="ltr">`, lost the element's direction on the next line, moving its punctuation and words, when an earlier element on the line had a `dir` of its own. PHP also warned of an undefined array key. [mpdf/mpdf#2240]
 
 ### Text shaping: Arabic, Syriac and Sogdian
 
@@ -566,6 +567,7 @@ These changes do not change output.
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
+[mpdf/mpdf#2240]: https://github.com/mpdf/mpdf/issues/2240
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
