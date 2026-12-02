@@ -86,6 +86,8 @@ Read this section before upgrading from upstream mPDF. Each entry says what chan
   * A paragraph's `text-indent` does not move a block-level image on its first line, as the image is not part of a line of text; before, the image was shifted by the indent, and one as wide as the line ran past the page area. An image too wide for the room beside a float is narrowed in proportion, its margins kept; mPDF took the margins out of its width only, so it was drawn too tall. As mPDF narrows any image to fit, a block-level image wider than its line is narrowed rather than overflowing as in a browser. [#703]
 * **A stream wrapper is checked for every asset fetcher, not only `AssetFetcher`.** A fetcher from the container, or a subclass of `AssetFetcher` that replaced `fetchDataFromPath()`, could be handed `phar://` and other stream wrappers from the document's HTML and CSS. mPDF now refuses them before the call, as `AssetFetcher` does. A scheme not registered with PHP still reaches the fetcher. If yours serves a registered wrapper such as `s3://`, add it to `whitelistStreamWrappers`. `phar` cannot be allowed. [#864]
 * **Table of contents entries are plain text.** A `<tocentry>` or `TOC_Entry()` entry could show differently in the table of contents from the text it was given. Every entry is now shown as written, as one made from a heading by `h2toc` already was. `TOC_Entry()` takes plain text, so `&amp;` now prints as written: decode the text with `htmlspecialchars_decode()` before passing it, and pass `&` rather than `&amp;`. [#888]
+* **Base paths and remote assets are handled more strictly.** A base path, from `<base href>` or `SetBasePath()`, through a stream wrapper not in `whitelistStreamWrappers` is ignored with a warning, and the previous base path stays in use; add the wrapper to keep it. A path that chains several wrappers is refused unless all are allowed. `http` and `https` assets always go through the HTTP client, so a client that refuses some hosts, such as WordPress's `reject_unsafe_urls`, now refuses them wherever they appear; to keep loading from such a host, pass a client from the container that allows it. Assets through other allowed wrappers, such as `s3`, are opened by PHP. [#893]
+* **Files on a network share are read only when `allowedLocalPaths` lists the share.** An image at a path such as `\\server\share\image.png` was read from the share, and a stylesheet or attachment there was requested as `http://server/share/...`. A file on a share is now never requested over HTTP, and one on a share that isn't listed isn't loaded: an image or attachment logs a warning, a stylesheet is skipped, and with `'debug' => true` they throw. A base path on such a share is ignored. To keep reading from a share, list it in `allowedLocalPaths` with your other asset folders, for example `['C:\\inetpub\\wwwroot', '\\\\server\\share\\wp-content']`, as listing folders limits every local read to them. [#893]
 * **Invalid UTF-8 in HTML or text no longer stops the document.** The bad bytes are logged and replaced, with `?` unless `mb_substitute_character()` says otherwise, and the document carries on. Set `'debug' => true` to throw `MpdfException` instead. Text means what is passed to calls such as `WriteText()`, `WriteCell()`, `MultiCell()` and `Bookmark()`, and SVG text. [#873]
 * **Index entries keep only the inline formatting tags `b`, `strong`, `i`, `em`, `u`, `sup`, `sub` and `small`, and the line break `br`, without their attributes.** Any other tag in an entry, such as `<span style="...">` or `<a href="...">`, now prints as text, and so does any markup that is not a whole tag. This applies to `<indexentry content="...">`, its `xref`, and `IndexEntry()`. A formatting tag left open is closed at the end of its entry. To style the index, write CSS for `div.mpdf_index_entry`, `div.mpdf_index_letter`, `div.mpdf_index_main` and `a.mpdf_index_link`. [#887]
 
@@ -136,6 +138,7 @@ New features
 
 * **Rounded images.** Images take CSS `border-radius`, including per-corner, elliptical and percentage radii. The picture, its background and its border all follow the curve. [#70]
 * **Exif orientation.** Set `useImageExifOrientation` to turn JPEGs the way their Exif `Orientation` tag says, as browsers do. It is off by default. `imageJpegQuality` sets the quality of the re-encoded image. [#35] [#51]
+* **`allowedLocalPaths` limits the folders images, stylesheets and attachments are read from.** Give a folder or a list of folders, local or on a network share; `..` and symbolic links are resolved before the check, and an empty string or array allows none. The default, `null`, allows any local path but no network share. On Windows a share path is compared as written, so list only shares where no one untrusted can create links. [#893]
 
 ### Forms
 
@@ -305,6 +308,9 @@ Bugfixes
 
 ### Images and SVG
 
+* An asset whose path holds `%00` stopped the document with a `ValueError` on PHP 8. It is now treated as missing. [#893]
+* A base path ending in a backslash, such as `SetBasePath('C:\\dir\\')`, made a `../` path climb one folder too few. [#893]
+* A relative path whose first folder has a one-letter name, such as `a/img.png`, lost that folder when it was resolved. [#893]
 * A greyscale PNG read more `tRNS` samples than it has. [mpdf/mpdf#1927] [#27]
 * `transform: scaleX()` and `scaleY()` flattened the image on the other axis. [mpdf/mpdf#1089] [#37]
 * An SVG image resolved its variable name instead of the path it points at. [mpdf/mpdf#1384] [#40]
@@ -1088,3 +1094,4 @@ These changes do not change output.
 [#881]: https://github.com/GravityPDF/mpdf/issues/881
 [#887]: https://github.com/GravityPDF/mpdf/pull/887
 [#888]: https://github.com/GravityPDF/mpdf/pull/888
+[#893]: https://github.com/GravityPDF/mpdf/pull/893

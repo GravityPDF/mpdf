@@ -204,6 +204,8 @@ class AnnotationFileLoadingTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCa
 			'fetched content over the size limit' => [false, 'https://example.com/files/report.txt', ['annotationFileMaxSize' => 5], ['Fetched', 200], 'larger than the 5 bytes'],
 			'a missing file' => [false, '%s/missing.txt', [], ['', 404], 'cannot be read'],
 			'a URL that cannot be fetched' => [false, 'https://example.com/files/report.txt', [], ['', 404], 'cannot be read'],
+			'a file outside allowedLocalPaths' => [false, '%s/notes.txt', ['allowedLocalPaths' => [__DIR__]], null, 'is outside "allowedLocalPaths"'],
+			'a file outside allowedLocalPaths over the size limit' => [false, '%s/notes.txt', ['allowedLocalPaths' => [__DIR__], 'annotationFileMaxSize' => 5], null, 'is outside "allowedLocalPaths"'],
 		];
 	}
 
@@ -356,6 +358,36 @@ class AnnotationFileLoadingTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCa
 		$pdf = $this->apiDocument($this->dir . '/notes.txt', ['annotationFileMaxSize' => 5], null, new SimpleContainer(['localContentLoader' => $loader]));
 
 		$this->assertWrittenAsNote($pdf);
+	}
+
+	/**
+	 * A relative file over annotationFileMaxSize is resolved against the base path when it's attached, so it's
+	 * measured and left out before any of it is read
+	 */
+	public function testARelativeFileOverTheSizeLimitIsMeasuredUnderTheBasePath()
+	{
+		$this->requireFileinfo();
+
+		$loader = Mockery::mock(LocalContentLoaderInterface::class);
+		$loader->shouldNotReceive('load');
+		$mpdf = $this->configured(['annotationFileMaxSize' => 5], null, new SimpleContainer(['localContentLoader' => $loader]));
+		$mpdf->SetBasePath($this->dir . '/');
+		$mpdf->WriteHTML('<p>Text</p>');
+		$mpdf->Annotation('Note', 0, 0, 'Paperclip', '', '', 0, false, '', 'notes.txt');
+
+		$this->assertWrittenAsNote($this->output($mpdf));
+	}
+
+	/**
+	 * A file inside allowedLocalPaths is embedded
+	 */
+	public function testAFileInsideAllowedLocalPathsIsEmbedded()
+	{
+		$this->requireFileinfo();
+
+		$pdf = $this->apiDocument($this->dir . '/notes.txt', ['allowedLocalPaths' => [$this->dir]]);
+
+		$this->assertEmbedded($pdf, self::FILES['notes.txt']);
 	}
 
 	/**
