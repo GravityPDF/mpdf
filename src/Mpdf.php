@@ -25560,11 +25560,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			// Calculate adjustment to add to each column to calculate rel_y value
 			$this->ColDetails[0]['add_y'] = 0;
 			$last_col = 0;
-			// Recursively add previous column's height
+			// Each column starts below the heights of the columns before it. A column can hold breakpoints without
+			// printing anything, so every column needs an offset, and an empty one adds no height
 			for ($i = 1; $i < $this->NbCol; $i++) {
-				if (isset($this->ColDetails[$i]['bottom_margin']) && $this->ColDetails[$i]['bottom_margin']) { // If any entries in the column
-					$this->ColDetails[$i]['add_y'] = ($this->ColDetails[$i - 1]['bottom_margin'] - $this->y0) + $this->ColDetails[$i - 1]['add_y'];
-					$last_col = $i;  // Last column actually printed
+				$previousHeight = empty($this->ColDetails[$i - 1]['bottom_margin']) ? 0 : $this->ColDetails[$i - 1]['bottom_margin'] - $this->y0;
+				$this->ColDetails[$i]['add_y'] = $previousHeight + $this->ColDetails[$i - 1]['add_y'];
+				if (!empty($this->ColDetails[$i]['bottom_margin'])) {
+					$last_col = $i; // Last column actually printed
 				}
 			}
 

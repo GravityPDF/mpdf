@@ -276,6 +276,7 @@ Bugfixes
 * Inside `<columns>`, a block with an `rgba()` or `cmyka()` background was painted fully opaque. [#482] [#498]
 * A table with a background on the table, a row or a cell, drawn first in a `<columns>` column, raised an "Undefined array key" warning. [#552] [#743]
 * Inside `<columns>`, a block with a border and no background raised `Undefined array key "bgcolorarray"` warnings when it held a table, one for each row and repeated header, or a block with an `rgba()` background, one for each line. A block whose background sets no colour, such as `background-color: transparent` or `background: none`, raised one inside any block with no background. [#552] [#748]
+* Ending `<columns>` raised `Undefined array key` and `Trying to access array offset on null` warnings when the content filled the earlier columns and moved on to a column that ended up with nothing in it. [mpdf/mpdf#2214]
 * In a UTF-8 document, CSS naming `chelvetica`, `ctimes` or `ccourier` did not draw in the core font. [#467] [#468]
 * The U+200B the line breaker inserts was drawn. [#28]
 * A zero-width space was drawn, and gave no line break, in core fonts and in text written outside `WriteHTML()`. [#463] [#503]
@@ -566,6 +567,7 @@ These changes do not change output.
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
+[mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
