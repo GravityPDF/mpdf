@@ -1064,6 +1064,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	private $resourceWriter;
 
 	/**
+	 * @var \Mpdf\Output\HttpHeaders
+	 */
+	private $httpHeaders;
+
+	/**
 	 * @var string[]
 	 */
 	private $services;
@@ -9830,32 +9835,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::INLINE:
 
-				if (headers_sent($filename, $line)) {
-					throw new \Mpdf\MpdfException(
-						sprintf('Data has already been sent to output (%s at line %s), unable to output PDF file', $filename, $line)
-					);
-				}
-
 				if ($this->debug && !$this->allow_output_buffering && ob_get_contents()) {
 					throw new \Mpdf\MpdfException('Output has already been sent from the script - PDF file generation aborted.');
 				}
 
-				// We send to a browser
-				if (PHP_SAPI !== 'cli') {
-					header('Content-Type: application/pdf');
-
-					if (!isset($_SERVER['HTTP_ACCEPT_ENCODING']) || empty($_SERVER['HTTP_ACCEPT_ENCODING'])) {
-						// don't use length if server using compression
-						header('Content-Length: ' . $this->buffer->getLength());
-					}
-
-					header('Content-disposition: inline; filename="' . $name . '"');
-					header('Cache-Control: public, must-revalidate, max-age=0');
-					header('Pragma: public');
-					header('X-Generator: mPDF' . ($this->exposeVersion ? (' ' . static::VERSION) : ''));
-					header('Expires: Sat, 26 Jul 1997 05:00:00 GMT');
-					header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
-				}
+				$this->httpHeaders->send('inline', $name, $this->buffer->getLength(), $this->exposeVersion, $this->debug);
 
 				$this->buffer->writeToOutput();
 
@@ -9863,25 +9847,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::DOWNLOAD:
 
-				if (headers_sent()) {
-					throw new \Mpdf\MpdfException('Data has already been sent to output, unable to output PDF file');
-				}
-
-				header('Content-Description: File Transfer');
-				header('Content-Transfer-Encoding: binary');
-				header('Cache-Control: public, must-revalidate, max-age=0');
-				header('Pragma: public');
-				header('X-Generator: mPDF' . ($this->exposeVersion ? (' ' . static::VERSION) : ''));
-				header('Expires: Sat, 26 Jul 1997 05:00:00 GMT');
-				header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
-				header('Content-Type: application/pdf');
-
-				if (!isset($_SERVER['HTTP_ACCEPT_ENCODING']) || empty($_SERVER['HTTP_ACCEPT_ENCODING'])) {
-					// don't use length if server using compression
-					header('Content-Length: ' . $this->buffer->getLength());
-				}
-
-				header('Content-Disposition: attachment; filename="' . $name . '"');
+				$this->httpHeaders->send('attachment', $name, $this->buffer->getLength(), $this->exposeVersion, $this->debug);
 
 				$this->buffer->writeToOutput();
 
@@ -27610,10 +27576,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		switch ($dest) {
 			case Destination::INLINE:
 				if (isset($_SERVER['SERVER_NAME'])) {
-					// We send to a browser
-					header('Content-Type: application/pdf');
-					header('Content-Length: ' . strlen($pdf));
-					header('Content-disposition: inline; filename=' . $file_out);
+					$this->httpHeaders->send('inline', $file_out, strlen($pdf), $this->exposeVersion, $this->debug);
 				}
 
 				echo $pdf;
@@ -27642,14 +27605,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::DOWNLOAD: // Download file
 			default:
-				if (isset($_SERVER['HTTP_USER_AGENT']) and strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE')) {
-					header('Content-Type: application/force-download');
-				} else {
-					header('Content-Type: application/octet-stream');
-				}
-
-				header('Content-Length: ' . strlen($pdf));
-				header('Content-disposition: attachment; filename=' . $file_out);
+				$this->httpHeaders->send('attachment', $file_out, strlen($pdf), $this->exposeVersion, $this->debug);
 
 				echo $pdf;
 
