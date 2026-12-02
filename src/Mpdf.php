@@ -7,6 +7,7 @@ use Mpdf\Config\FontVariables;
 use Mpdf\Conversion;
 use Mpdf\Css\Border;
 use Mpdf\Css\TextVars;
+use Mpdf\File\StreamWrapperChecker;
 use Mpdf\Log\Context as LogContext;
 use Mpdf\Fonts\FontSubstitution;
 use Mpdf\Fonts\MetricsGenerator;
@@ -210,6 +211,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 	var $img_dpi;
 	var $whitelistStreamWrappers;
+	var $allowedLocalPaths;
 
 	var $defaultheaderfontsize;
 	var $defaultheaderfontstyle;
@@ -11758,7 +11760,19 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			return;
 		}
 
+		// Relative paths resolve against the base path, so it passes the same checks as an asset's path
+		$refusal = (new StreamWrapperChecker($this))->refusal($str);
+		if ($refusal !== null) {
+			$this->logger->warning(sprintf('Base path "%s" was ignored. %s', $str, $refusal), ['context' => LogContext::REMOTE_CONTENT]);
+
+			return;
+		}
+
 		$str = preg_replace('/\?.*/', '', $str);
+
+		// Turn Windows slashes before adding one, so C:\dir\ doesn't end in two, and again after dirname(), which gives
+		// a drive root as C:\. A root keeps its slash from dirname(), so trim before adding the last one
+		$str = str_replace('\\', '/', $str);
 
 		if (!preg_match('/(http|https|ftp):\/\/.*\//i', $str)) {
 			$str .= '/';
@@ -11766,8 +11780,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		$str .= 'xxx'; // in case $str ends in / e.g. http://www.bbc.co.uk/
 
-		$this->basepath = dirname($str) . "/"; // returns e.g. e.g. http://www.google.com/dir1/dir2/dir3/
-		$this->basepath = str_replace("\\", "/", $this->basepath); // If on Windows
+		$this->basepath = rtrim(str_replace('\\', '/', dirname($str)), '/') . '/'; // returns e.g. e.g. http://www.google.com/dir1/dir2/dir3/
 
 		$tr = parse_url($this->basepath);
 
@@ -11796,7 +11809,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	public function GetFullPath(&$path, $basepath = '')
 	{
 		$basepath = !empty($basepath) ? $basepath : $this->basepath;
-		$path = Path::relativeToAbsolutePath($path, $basepath);
+		$path = Path::relativeToAbsolutePath($path, $basepath, $this->allowedLocalPaths);
 	}
 
 	function docPageNum($num = 0, $extras = false)
