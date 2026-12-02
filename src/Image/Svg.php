@@ -139,6 +139,13 @@ class Svg
 
 	var $subPathInit;
 
+	/**
+	 * Whether the picture paints anything translucent, which is what its form object needs a transparency group for
+	 *
+	 * @var bool
+	 */
+	private $usesTransparency = false;
+
 	var $spxstart;
 
 	var $spystart;
@@ -286,6 +293,10 @@ class Svg
 		$info = $this->imageProcessor->getImage($srcpath, true, false, $orig_srcpath, $this->mpdf->interpolateImages);
 		if (!$info) {
 			return;
+		}
+
+		if (isset($info['masked'])) {
+			$this->usesTransparency = true;
 		}
 
 		// x,y,w,h define the reference rectangle
@@ -795,6 +806,7 @@ class Svg
 			$this->mpdf->gradients[$n]['extend'] = ['true', 'true'];
 			if ($trans) {
 				$this->mpdf->gradients[$n]['trans'] = true;
+				$this->usesTransparency = true;
 				$return .= ' /TGS' . ($n) . ' gs ';
 			}
 			$return .= ' /Sh' . ($n) . ' sh ';
@@ -1026,6 +1038,7 @@ class Svg
 			$this->mpdf->gradients[$n]['extend'] = ['true', 'true'];
 			if (isset($trans) && $trans) {
 				$this->mpdf->gradients[$n]['trans'] = true;
+				$this->usesTransparency = true;
 				$return .= ' /TGS' . ($n) . ' gs ';
 			}
 			$return .= ' /Sh' . ($n) . ' sh ';
@@ -1512,9 +1525,7 @@ class Svg
 			} elseif ($critere_style['fill-opacity'] < 0) {
 				$opacity = 0;
 			}
-			$gs = $this->mpdf->AddExtGState(['ca' => $opacity, 'BM' => '/Normal']);
-			$this->mpdf->extgstates[$gs]['fo'] = true;
-			$path_style .= sprintf(' /GS%d gs ', $gs);
+			$path_style .= $this->opacityState(['ca' => $opacity]);
 		}
 
 		if (isset($critere_style['stroke-opacity'])) {
@@ -1528,9 +1539,7 @@ class Svg
 			} elseif ($critere_style['stroke-opacity'] < 0) {
 				$opacity = 0;
 			}
-			$gs = $this->mpdf->AddExtGState(['CA' => $opacity, 'BM' => '/Normal']);
-			$this->mpdf->extgstates[$gs]['fo'] = true;
-			$path_style .= sprintf(' /GS%d gs ', $gs);
+			$path_style .= $this->opacityState(['CA' => $opacity]);
 		}
 
 		switch ($style) {
@@ -2436,9 +2445,7 @@ class Svg
 					}
 				}
 
-				$gs = $this->mpdf->AddExtGState(['ca' => $fopacity, 'CA' => $sopacity, 'BM' => '/Normal']);
-				$this->mpdf->extgstates[$gs]['fo'] = true;
-				$opacitystr = sprintf(' /GS%d gs ', $gs);
+				$opacitystr = $this->opacityState(['ca' => $fopacity, 'CA' => $sopacity]);
 
 				$fillstr = '';
 				if (isset($current_style['fill']) && $current_style['fill'] != 'none') {
@@ -2612,9 +2619,7 @@ class Svg
 				}
 			}
 
-			$gs = $this->mpdf->AddExtGState(['ca' => $fopacity, 'CA' => $sopacity, 'BM' => '/Normal']);
-			$this->mpdf->extgstates[$gs]['fo'] = true;
-			$opacitystr = sprintf(' /GS%d gs ', $gs);
+			$opacitystr = $this->opacityState(['ca' => $fopacity, 'CA' => $sopacity]);
 
 			$fillstr = '';
 
@@ -3108,6 +3113,7 @@ class Svg
 		}
 
 		$this->svg_info = [];
+		$this->usesTransparency = false;
 		$last_gradid = ''; // mPDF 6
 		$last_svg_fontid = ''; // mPDF 6
 		$last_svg_fontdefw = ''; // mPDF 6
@@ -3319,6 +3325,7 @@ class Svg
 				'w' => $this->svg_info['w'] * $this->kp,
 				'h' => -$this->svg_info['h'] * $this->kp,
 				'data' => $this->svg_string,
+				'transparency' => $this->usesTransparency,
 			];
 		}
 	}
@@ -4203,6 +4210,25 @@ class Svg
 
 				break;
 		}
+	}
+
+	/**
+	 * The operator that sets the fill (ca) and stroke (CA) opacities given, noting when either is translucent
+	 *
+	 * @param float[] $alphas
+	 *
+	 * @return string
+	 */
+	private function opacityState(array $alphas)
+	{
+		if (min($alphas) < 1) {
+			$this->usesTransparency = true;
+		}
+
+		$gs = $this->mpdf->AddExtGState($alphas + ['BM' => '/Normal']);
+		$this->mpdf->extgstates[$gs]['fo'] = true;
+
+		return sprintf(' /GS%d gs ', $gs);
 	}
 
 	private function computeBezierBoundingBox($start, $c)

@@ -36,7 +36,12 @@ final class FormWriter
 
 			$this->writer->write('<</Type /XObject');
 			$this->writer->write('/Subtype /Form');
-			$this->writer->write('/Group ' . ($this->mpdf->n + 1) . ' 0 R');
+			// A group only where something in the form is translucent: some renderers, printing on macOS among
+			// them, drop what the page paints after a form that has one
+			$transparencyGroup = !empty($info['transparency']);
+			if ($transparencyGroup) {
+				$this->writer->write('/Group ' . ($this->mpdf->n + 1) . ' 0 R');
+			}
 			$this->writer->write('/BBox [' . $info['x'] . ' ' . $info['y'] . ' ' . ($info['w'] + $info['x']) . ' ' . ($info['h'] + $info['y']) . ']');
 			// PDF/A-2 and later require a form to carry its own resources: the graphics states
 			// and fonts it names are in the dictionary the pages share
@@ -53,6 +58,10 @@ final class FormWriter
 			unset($this->mpdf->formobjects[$file]['data']);
 
 			$this->writer->write('endobj');
+
+			if (!$transparencyGroup) {
+				continue;
+			}
 
 			// Required for SVG transparency (opacity) to work
 			$this->writer->object();
