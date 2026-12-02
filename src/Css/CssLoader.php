@@ -45,9 +45,9 @@ class CssLoader
 	{
 		$path = preg_replace('/\.css\?.*$/', '.css', $path);
 
-		// With a non-local base path, a missing stylesheet is also looked for under the document root, even after a
-		// refusal
-		$paths = $this->mpdf->basepathIsLocal ? [$path] : array_unique([$path, Path::normalizeLocalFilePath($path)]);
+		// A base path on this site makes the stylesheet one of its files, so one that can't be fetched is looked for
+		// under the document root, even after a refusal. One on another site never is
+		$paths = $this->mpdf->basepathIsLocal ? array_unique([$path, Path::normalizeLocalFilePath($path)]) : [$path];
 		$refusal = null;
 
 		foreach ($paths as $candidate) {

@@ -416,4 +416,37 @@ class PathTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		];
 	}
 
+	/**
+	 * A URL with no path, or one parse_url() can't read, has nothing to look for under the document root, so it is
+	 * kept as it is rather than raising a warning
+	 *
+	 * @dataProvider pathlessUrls
+	 *
+	 * @param string $url
+	 */
+	public function testAUrlWithoutAPathIsNotMappedToTheDocumentRoot($url)
+	{
+		$server = $_SERVER;
+		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
+
+		try {
+			$this->assertSame($url, Path::normalizeLocalFilePath($url));
+		} finally {
+			$_SERVER = $server;
+		}
+	}
+
+	/**
+	 * URLs without a path to map
+	 *
+	 * @return array[]
+	 */
+	public function pathlessUrls()
+	{
+		return [
+			'host only' => ['https://example.test'],
+			'unreadable' => ['http:///example.test'],
+		];
+	}
+
 }
