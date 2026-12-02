@@ -59,20 +59,29 @@ class CssLoader
 	{
 		$path = preg_replace('/\.css\?.*$/', '.css', $path);
 
-		try {
-			$data = $this->assetFetcher->fetchDataFromPath($path);
-			if (!$data) {
-				$path = !$this->mpdf->basepathIsLocal ? Path::normalizeLocalFilePath($path) : $path;
-				$data = $this->assetFetcher->fetchDataFromPath($path);
+		// With a non-local base path, a missing stylesheet is also looked for under the document root, even after a
+		// refusal
+		$paths = $this->mpdf->basepathIsLocal ? [$path] : array_unique([$path, Path::normalizeLocalFilePath($path)]);
+		$refusal = null;
+
+		foreach ($paths as $candidate) {
+			try {
+				$data = $this->assetFetcher->fetchDataFromPath($candidate);
+			} catch (AssetFetchingException $e) {
+				$refusal = $e;
+				continue;
 			}
-		} catch (AssetFetchingException $e) {
-			$data = ''; // do nothing
-			if ($this->mpdf->debug) {
-				throw new MpdfException($e->getMessage(), 0, E_ERROR, null, null, $e);
+
+			if ($data) {
+				return $data;
 			}
 		}
 
-		return $data;
+		if ($refusal !== null && $this->mpdf->debug) {
+			throw new MpdfException($refusal->getMessage(), 0, E_ERROR, null, null, $refusal);
+		}
+
+		return '';
 	}
 
 	/**
@@ -206,7 +215,7 @@ class CssLoader
 		$cssBasePath = preg_replace('/\/[^\/]*$/', '', $path) . '/';
 		foreach ($this->extractImportUrls([$stylesheetCss], false) as $cxtembedded) {
 			// path is relative to original stylesheet!!
-			$externalCss[] = Path::relativeToAbsolutePath($cxtembedded, $cssBasePath);
+			$externalCss[] = Path::relativeToAbsolutePath($cxtembedded, $cssBasePath, $this->mpdf->allowedLocalPaths);
 			$externalCssCount++;
 		}
 
@@ -234,7 +243,7 @@ class CssLoader
 		foreach ($cxtem[0] as $i => $value) {
 			$embedded = $cxtem[2][$i];
 			if (!preg_match('/^data:image/i', $embedded)) {
-				$newPath = Path::relativeToAbsolutePath($embedded, $basePath);
+				$newPath = Path::relativeToAbsolutePath($embedded, $basePath, $this->mpdf->allowedLocalPaths);
 				$cssStr = str_replace($cxtem[0][$i], ($cxtem[1][$i] . $newPath . $cxtem[3][$i]), $cssStr);
 			}
 		}
