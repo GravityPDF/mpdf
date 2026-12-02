@@ -103,4 +103,27 @@ class Tags
 		return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 	}
 
+	/**
+	 * Replaces what the given pattern matches outside tags: any tag the pattern does not match from its "<" is skipped
+	 * whole, so nothing inside an attribute value, as in title="<br>", is replaced. Comments are not skipped
+	 *
+	 * @param string $html
+	 * @param string $pattern Without delimiters or backtracking verbs such as (*SKIP). Its groups keep their numbers
+	 * @param string $replacement As preg_replace() takes it
+	 * @param string $modifiers
+	 *
+	 * @return string|null Null when the pattern fails, as preg_replace() returns it
+	 */
+	public static function replaceOutsideTags($html, $pattern, $replacement, $modifiers = '')
+	{
+		// A plain search is cheaper than one stepping over every tag, and most documents hold no match at all
+		if (!preg_match('/' . $pattern . '/' . $modifiers, $html)) {
+			return $html;
+		}
+
+		$otherTag = '(?=<[a-zA-Z\/])' . self::TAG_PATTERN . '(*SKIP)(*FAIL)';
+
+		return preg_replace('/(?:' . $pattern . ')|' . $otherTag . '/' . $modifiers, $replacement, $html);
+	}
+
 }
