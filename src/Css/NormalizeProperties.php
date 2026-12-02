@@ -284,7 +284,8 @@ class NormalizeProperties
 	 *
 	 * A browser drops a declaration it cannot parse, so the value it would have replaced still applies. mPDF drops
 	 * a value that uses a CSS function it does not implement, a length it cannot read or in a unit it does not
-	 * know, and a colour it does not recognise where the colour is the whole value. Keywords are not checked.
+	 * know, a colour it does not recognise where the colour is the whole value, and a page size it cannot use.
+	 * Keywords are not checked.
 	 *
 	 * @param string $property The property name, uppercased
 	 * @param string $value
@@ -304,6 +305,10 @@ class NormalizeProperties
 			if (preg_match('/(?<![\w-])(calc|min|max|clamp|var|env|attr)\(/', $code)) {
 				return false;
 			}
+		}
+
+		if ($property === 'SIZE' || $property === 'SHEET-SIZE') {
+			return $this->pageSizeProperties($property, $value) !== [];
 		}
 
 		if (isset(self::$lengthProperties[$property])) {
@@ -1207,73 +1212,119 @@ class NormalizeProperties
 	 */
 	protected function processPageSizeProperty($property, $value)
 	{
-		$value = preg_split('/\s+/', trim($value));
-
-		switch ($property) {
-			case 'SIZE':
-				if (count($value) === 1 && in_array($value[0], ['auto', 'portrait', 'landscape'], true)) {
-					$this->properties['SIZE'] = strtoupper($value[0]);
-				} elseif (preg_grep('/^[a-z]/', $value)) {
-					$this->processPageSizeName($value);
-				} elseif (count($value) === 1) {
-					$this->properties['SIZE']['W'] = $this->sizeConverter->convert($value[0]);
-					$this->properties['SIZE']['H'] = $this->sizeConverter->convert($value[0]);
-				} elseif (count($value) === 2) {
-					$this->properties['SIZE']['W'] = $this->sizeConverter->convert($value[0]);
-					$this->properties['SIZE']['H'] = $this->sizeConverter->convert($value[1]);
-				}
-				break;
-
-			case 'SHEET-SIZE':
-				if (count($value) === 2) {
-					$this->properties['SHEET-SIZE'] = [
-						$this->sizeConverter->convert($value[0]),
-						$this->sizeConverter->convert($value[1])
-					];
-				} else {
-					if (preg_match('/([0-9a-zA-Z]*)-L/i', $value[0], $m)) { // e.g. A4-L = A$ landscape
-						$ft = PageFormat::getSizeFromName($m[1]);
-						$format = [$ft[1], $ft[0]];
-					} else {
-						$format = PageFormat::getSizeFromName($value[0]);
-					}
-
-					if ($format) {
-						$this->properties['SHEET-SIZE'] = [$format[0] / Mpdf::SCALE, $format[1] / Mpdf::SCALE];
-					}
-				}
-				break;
-		}
+		$this->properties = array_merge($this->properties, $this->pageSizeProperties($property, $value));
 	}
 
 	/**
-	 * Set the sheet from a page-size name such as "a4", "letter" or "a5 landscape"
+	 * The properties a size or sheet-size declaration sets
+	 *
+	 * A browser ignores a size it cannot use, so a value that is not a page size gives none: a length that is not
+	 * positive, a percentage, or a name mPDF does not know. A page with no width or height has no room to lay out.
+	 *
+	 * @param string $property SIZE or SHEET-SIZE
+	 * @param string $value The lowercased value
+	 * @return array The properties, or none for a value that is not a page size
+	 */
+	private function pageSizeProperties($property, $value)
+	{
+		$value = preg_split('/\s+/', trim($value));
+
+		if ($property === 'SHEET-SIZE') {
+			if (count($value) === 2) {
+				$lengths = $this->pageLengths($value);
+
+				return $lengths ? ['SHEET-SIZE' => $lengths] : [];
+			}
+
+			if (count($value) !== 1) {
+				return [];
+			}
+
+			try {
+				if (preg_match('/([0-9a-zA-Z]*)-L/i', $value[0], $m)) { // e.g. A4-L = A4 landscape
+					$format = array_reverse(PageFormat::getSizeFromName($m[1]));
+				} else {
+					$format = PageFormat::getSizeFromName($value[0]);
+				}
+			} catch (MpdfException $e) {
+				return [];
+			}
+
+			return ['SHEET-SIZE' => [$format[0] / Mpdf::SCALE, $format[1] / Mpdf::SCALE]];
+		}
+
+		if (count($value) === 1 && in_array($value[0], ['auto', 'portrait', 'landscape'], true)) {
+			return ['SIZE' => strtoupper($value[0])];
+		}
+
+		if (preg_grep('/^[a-z]/', $value)) {
+			return $this->pageSizeNameProperties($value);
+		}
+
+		if (count($value) > 2) {
+			return [];
+		}
+
+		$lengths = $this->pageLengths($value);
+
+		return $lengths ? ['SIZE' => ['W' => $lengths[0], 'H' => end($lengths)]] : [];
+	}
+
+	/**
+	 * The sheet a page-size name such as "a4", "letter" or "a5 landscape" sets
 	 *
 	 * The sheet is portrait unless "landscape" is given. A value that is not one name, with at most one orientation,
-	 * is dropped.
+	 * sets nothing.
 	 *
 	 * @param string[] $value The words of the size property
-	 * @return void
+	 * @return array
 	 */
-	private function processPageSizeName(array $value)
+	private function pageSizeNameProperties(array $value)
 	{
 		$orientation = array_values(array_intersect($value, ['portrait', 'landscape']));
 		$name = array_values(array_diff($value, $orientation));
 
 		if (count($name) !== 1 || count($orientation) > 1) {
-			return;
+			return [];
 		}
 
 		try {
 			$format = PageFormat::getSizeFromName($name[0]);
 		} catch (MpdfException $e) {
-			return;
+			return [];
 		}
 
 		$sheet = [min($format) / Mpdf::SCALE, max($format) / Mpdf::SCALE];
 
-		$this->properties['SHEET-SIZE'] = $orientation === ['landscape'] ? array_reverse($sheet) : $sheet;
-		$this->properties['SIZE'] = 'AUTO';
+		return [
+			'SHEET-SIZE' => $orientation === ['landscape'] ? array_reverse($sheet) : $sheet,
+			'SIZE' => 'AUTO',
+		];
+	}
+
+	/**
+	 * The words of a page size as positive lengths in millimetres
+	 *
+	 * @param string[] $words
+	 * @return float[]|null Null when a word is not a length, is a percentage, or is not positive
+	 */
+	private function pageLengths(array $words)
+	{
+		$lengths = [];
+		foreach ($words as $word) {
+			if (substr($word, -1) === '%' || !$this->sizeConverter->isLength($word)) {
+				return null;
+			}
+
+			$length = $this->sizeConverter->convert($word);
+			if ($length <= 0) {
+				return null;
+			}
+
+			$lengths[] = $length;
+		}
+
+		return $lengths;
 	}
 
 	/**

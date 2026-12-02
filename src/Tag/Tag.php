@@ -365,6 +365,27 @@ abstract class Tag
 		$this->mpdf->InlineBDF = $embeddings;
 		$this->mpdf->InlineBDFctr = $count;
 
+		$codes = '';
+		foreach ($this->openBidiEmbeddings($embeddings) as $popd) {
+			$codes .= $this->mpdf->_setBidiCodes('start', $popd);
+		}
+		if ($codes !== '') {
+			$this->mpdf->_saveTextBuffer($codes);
+			$this->mpdf->biDirectional = true;
+		}
+	}
+
+	/**
+	 * The bidirectional embeddings of the inline elements still open, outermost first, as _setBidiCodes() reads them.
+	 * Mpdf::$InlineBDF groups them by tag and numbers them in the order they were opened, counting those since closed,
+	 * so the numbers have gaps
+	 *
+	 * @param array $embeddings As Mpdf::$InlineBDF holds them
+	 *
+	 * @return string[]
+	 */
+	protected function openBidiEmbeddings(array $embeddings)
+	{
 		$open = [];
 		foreach ($embeddings as $element) {
 			foreach ($element as $embedding) {
@@ -373,14 +394,7 @@ abstract class Tag
 		}
 		ksort($open);
 
-		$codes = '';
-		foreach ($open as $popd) {
-			$codes .= $this->mpdf->_setBidiCodes('start', $popd);
-		}
-		if ($codes !== '') {
-			$this->mpdf->_saveTextBuffer($codes);
-			$this->mpdf->biDirectional = true;
-		}
+		return array_values($open);
 	}
 
 }

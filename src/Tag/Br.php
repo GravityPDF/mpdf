@@ -33,22 +33,12 @@ class Br extends Tag
 		// the inline box are closed at the br and reopened on the other side
 		$inlinepre = '';
 		$inlinepost = '';
-		$iBDF = [];
-		if (count($this->mpdf->InlineBDF)) {
-			foreach ($this->mpdf->InlineBDF as $k => $ib) {
-				foreach ($ib as $ib2) {
-					$iBDF[$ib2[1]] = $ib2[0];
-				}
-			}
-			if (count($iBDF)) {
-				ksort($iBDF);
-				for ($i = count($iBDF) - 1; $i >= 0; $i--) {
-					$inlinepre .= $this->mpdf->_setBidiCodes('end', $iBDF[$i]);
-				}
-				for ($i = 0; $i < count($iBDF); $i++) {
-					$inlinepost .= $this->mpdf->_setBidiCodes('start', $iBDF[$i]);
-				}
-			}
+		$open = $this->openBidiEmbeddings($this->mpdf->InlineBDF);
+		foreach (array_reverse($open) as $popd) {
+			$inlinepre .= $this->mpdf->_setBidiCodes('end', $popd);
+		}
+		foreach ($open as $popd) {
+			$inlinepost .= $this->mpdf->_setBidiCodes('start', $popd);
 		}
 
 		/* -- TABLES -- */
