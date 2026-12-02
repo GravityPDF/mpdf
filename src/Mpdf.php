@@ -15846,8 +15846,9 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		} elseif (preg_match('/U\+([a-fA-F0-9]+)/i', $listitemtype, $m)) { // SYMBOL 2 (needs new font)
 
-			if ($this->_charDefined($this->CurrentFont['cw'], hexdec($m[1]))) {
-				$list_item_marker = UtfString::codeHex2utf($m[1]);
+			$code = UtfString::hexToCodePoint($m[1]);
+			if ($code !== null && $this->_charDefined($this->CurrentFont['cw'], $code)) {
+				$list_item_marker = UtfString::code2utf($code);
 			} else {
 				$list_item_marker = '-';
 			}
