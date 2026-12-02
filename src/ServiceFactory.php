@@ -21,6 +21,7 @@ use Mpdf\Fonts\FontSubstitution;
 use Mpdf\Http\CurlHttpClient;
 use Mpdf\Http\SocketHttpClient;
 use Mpdf\Image\ImageProcessor;
+use Mpdf\Output\HttpHeaders;
 use Mpdf\Pdf\Protection;
 use Mpdf\Pdf\Protection\UniqidGenerator;
 use Mpdf\Writer\BaseWriter;
@@ -224,7 +225,8 @@ class ServiceFactory
 			'colorWriter' => $colorWriter,
 			'backgroundWriter' => $backgroundWriter,
 			'javaScriptWriter' => $javaScriptWriter,
-			'resourceWriter' => $resourceWriter
+			'resourceWriter' => $resourceWriter,
+			'httpHeaders' => new HttpHeaders(),
 		];
 	}
 
@@ -266,6 +268,7 @@ class ServiceFactory
 			'backgroundWriter',
 			'javaScriptWriter',
 			'resourceWriter',
+			'httpHeaders',
 		];
 	}
 

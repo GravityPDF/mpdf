@@ -1015,6 +1015,12 @@ parameters:
 			path: src/OtlDump.php
 
 		-
+			message: '#^PHPDoc tag @throws has invalid value \(\\Kdyby\\StrictObjects\\\\Mpdf\\MpdfException\)\: Unexpected token "\\\\\\\\Mpdf\\\\MpdfException", expected TOKEN_HORIZONTAL_WS at offset 74 on line 3$#'
+			identifier: phpDoc.parseError
+			count: 2
+			path: src/Output/HttpHeaders.php
+
+		-
 			message: '#^Variable \$new_reph_pos might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2
