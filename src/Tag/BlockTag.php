@@ -1141,7 +1141,7 @@ abstract class BlockTag extends Tag
 					$objattr = [];
 					$objattr['type'] = 'toc';
 					$objattr['toclevel'] = $this->mpdf->h2toc[$tag];
-					$objattr['CONTENT'] = htmlspecialchars($content);
+					$objattr['CONTENT'] = $content;
 					$e = Mpdf::OBJECT_IDENTIFIER . "type=toc,objattr=" . serialize($objattr) . Mpdf::OBJECT_IDENTIFIER;
 					array_unshift($this->mpdf->textbuffer, [$e]);
 				}

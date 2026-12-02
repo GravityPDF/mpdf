@@ -1,6 +1,10 @@
 mPDF 8.3.x
 ===========================
 
+Backward incompatible changes
+-----------------------------
+* Table of contents entries are plain text. A `<tocentry>` or `TOC_Entry()` entry is now shown as the text it was given, as one made from a heading by `h2toc` already was. `TOC_Entry()` takes plain text, so `&amp;` now prints as written: decode the text with `htmlspecialchars_decode()` before passing it, and pass `&` rather than `&amp;` (#890)
+
 New features
 ------------
 * Refactored CssManager (@jakejackson1, #2150)

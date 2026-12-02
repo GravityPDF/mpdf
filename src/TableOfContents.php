@@ -484,7 +484,8 @@ class TableOfContents
 					if ($TOCuseLinking) {
 						$html .= '<a class="mpdf_toc_a" href="#__mpdfinternallink_' . $t['link'] . '">';
 					}
-					$html .= '<span class="mpdf_toc_t_level_' . $t['l'] . '">' . $t['t'] . '</span>';
+					// Entries hold plain text, however they were made; this is the only place they are escaped
+					$html .= '<span class="mpdf_toc_t_level_' . $t['l'] . '">' . htmlspecialchars($t['t'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
 					if ($TOCuseLinking) {
 						$html .= '</a>';
 					}
