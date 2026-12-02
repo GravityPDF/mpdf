@@ -4,6 +4,7 @@ namespace Mpdf\Output;
 
 use Mpdf\Mpdf;
 use Mpdf\MpdfException;
+use Mpdf\Strict;
 
 /**
  * Sends the HTTP headers for a PDF shown in the browser or saved from it.
@@ -11,7 +12,7 @@ use Mpdf\MpdfException;
 class HttpHeaders
 {
 
-	use \Mpdf\Strict;
+	use Strict;
 
 	/**
 	 * Sends the headers.
