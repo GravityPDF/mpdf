@@ -1636,6 +1636,12 @@ class Otl
 
 	function _applyGSUBsubtable($lookupID, $subtable, $ptr, $currGlyph, $currGID, $subtable_offset, $Type, $Flag, $MarkFilteringSet, $LuCoverage, $level, $currentTag, $is_old_spec, $tagInt)
 	{
+		// A glyph a matched context hands to a nested lookup was tested against the context's
+		// Coverages, not this subtable's, and every handler below indexes this one unchecked
+		if (!isset($LuCoverage[$currGID])) {
+			return 0;
+		}
+
 		$ignore = $this->_getGCOMignoreString($Flag, $MarkFilteringSet);
 
 		// Lets start
@@ -1871,6 +1877,7 @@ class Otl
 								$LookupListIndex[$p] = $this->read_ushort();
 							}
 
+							$shift = 0;
 							for ($p = 0; $p < $SubstCount; $p++) {
 								// Apply  $LookupListIndex  at   $SequenceIndex
 								if ($SequenceIndex[$p] >= $InputGlyphCount) {
@@ -1886,8 +1893,9 @@ class Otl
 								$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 								foreach ($this->GSUBLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-									$shift = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
-									if ($shift) {
+									$applied = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
+									if ($applied) {
+										$shift = $applied;
 										break;
 									}
 								}
@@ -1980,6 +1988,7 @@ class Otl
 									$LookupListIndex[$p] = $this->read_ushort();
 								}
 
+								$shift = 0;
 								for ($p = 0; $p < $SubstCount; $p++) {
 									// Apply  $LookupListIndex  at   $SequenceIndex
 									if ($SequenceIndex[$p] >= $InputGlyphCount) {
@@ -1995,8 +2004,9 @@ class Otl
 									$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 									foreach ($this->GSUBLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-										$shift = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
-										if ($shift) {
+										$applied = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
+										if ($applied) {
+											$shift = $applied;
 											break;
 										}
 									}
@@ -2077,6 +2087,7 @@ class Otl
 							$SubstLookupRecord[$p]['SequenceIndex'] = $this->read_ushort();
 							$SubstLookupRecord[$p]['LookupListIndex'] = $this->read_ushort();
 						}
+						$shift = 0;
 						for ($p = 0; $p < $SubstCount; $p++) {
 							// Apply  $SubstLookupRecord[$p]['LookupListIndex']  at   $SubstLookupRecord[$p]['SequenceIndex']
 							if ($SubstLookupRecord[$p]['SequenceIndex'] >= $InputGlyphCount) {
@@ -2092,8 +2103,9 @@ class Otl
 							$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 							foreach ($this->GSUBLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-								$shift = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
-								if ($shift) {
+								$applied = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
+								if ($applied) {
+									$shift = $applied;
 									break;
 								}
 							}
@@ -2247,6 +2259,7 @@ class Otl
 									$LookupListIndex[$p] = $this->read_ushort();
 								}
 
+								$shift = 0;
 								for ($p = 0; $p < $SubstCount; $p++) {
 									// Apply  $LookupListIndex  at   $SequenceIndex
 									if ($SequenceIndex[$p] >= $InputGlyphCount) {
@@ -2262,8 +2275,9 @@ class Otl
 									$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 									foreach ($this->GSUBLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-										$shift = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
-										if ($shift) {
+										$applied = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
+										if ($applied) {
+											$shift = $applied;
 											break;
 										}
 									}
@@ -2332,6 +2346,7 @@ class Otl
 						$SubstLookupRecord[$p]['SequenceIndex'] = $this->read_ushort();
 						$SubstLookupRecord[$p]['LookupListIndex'] = $this->read_ushort();
 					}
+					$shift = 0;
 					for ($p = 0; $p < $SubstCount; $p++) {
 						// Apply  $SubstLookupRecord[$p]['LookupListIndex']  at   $SubstLookupRecord[$p]['SequenceIndex']
 						if ($SubstLookupRecord[$p]['SequenceIndex'] >= $InputGlyphCount) {
@@ -2347,14 +2362,15 @@ class Otl
 						$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 						foreach ($this->GSUBLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-							$shift = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
-							if ($shift) {
+							$applied = $this->_applyGSUBsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GSUB_offset), $luType, $luFlag, $luMarkFilteringSet, $this->GSLuCoverage[$lu][$luc], 1, $currentTag, $is_old_spec, $tagInt);
+							if ($applied) {
+								$shift = $applied;
 								break;
 							}
 						}
 					}
 					if (!defined("OMIT_OTL_FIX_3") || OMIT_OTL_FIX_3 != 1) {
-						return (isset($shift) ? $shift : 0);
+						return $shift;
 					} /* OTL_FIX_3 */
 					else {
 						return $InputGlyphCount; // should be + matched ignores in Input Sequence
@@ -3285,6 +3301,11 @@ class Otl
 
 	private function _applyGPOSsubtable($lookupID, $subtable, $ptr, $currGlyph, $currGID, $subtable_offset, $Type, $Flag, $MarkFilteringSet, $LuCoverage, $tag, $level, $is_old_spec)
 	{
+		// The same test _applyGSUBsubtable makes, for the same reason
+		if (!isset($LuCoverage[$currGID])) {
+			return 0;
+		}
+
 		if (($Flag & 0x0001) == 1) {
 			$dir = 'RTL';
 		} else { // only used for Type 3
@@ -3342,7 +3363,7 @@ class Otl
 					$PairSetOffset[] = $subtable_offset + $this->read_ushort();
 				}
 				for ($p = 0; $p < $PairSetCount; $p++) {
-					if (isset($LuCoverage[$currGID]) && $LuCoverage[$currGID] == $p) {
+					if ($LuCoverage[$currGID] == $p) {
 						$this->seek($PairSetOffset[$p]);
 						//PairSet table
 						$PairValueCount = $this->read_ushort();
@@ -3859,6 +3880,7 @@ class Otl
 									$LookupListIndex[$p] = $this->read_ushort();
 								}
 
+								$shift = 0;
 								for ($p = 0; $p < $PosCount; $p++) {
 									// Apply  $LookupListIndex  at   $SequenceIndex
 									if ($SequenceIndex[$p] >= $InputGlyphCount) {
@@ -3874,11 +3896,12 @@ class Otl
 									$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 									foreach ($this->GPOSLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-										$shift = $this->_applyGPOSsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GPOS_offset + $this->GSUB_length), $luType, $luFlag, $luMarkFilteringSet, $this->LuCoverage[$lu][$luc], $tag, 1, $is_old_spec);
-										if ($this->debugOTL && $shift) {
+										$applied = $this->_applyGPOSsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GPOS_offset + $this->GSUB_length), $luType, $luFlag, $luMarkFilteringSet, $this->LuCoverage[$lu][$luc], $tag, 1, $is_old_spec);
+										if ($this->debugOTL && $applied) {
 											$this->_dumpproc('GPOS', $lookupID, $subtable, $Type, $PosFormat, $ptr, $currGlyph, $level);
 										}
-										if ($shift) {
+										if ($applied) {
+											$shift = $applied;
 											break;
 										}
 									}
@@ -4044,6 +4067,7 @@ class Otl
 									$LookupListIndex[$p] = $this->read_ushort();
 								}
 
+								$shift = 0;
 								for ($p = 0; $p < $PosCount; $p++) {
 									// Apply  $LookupListIndex  at   $SequenceIndex
 									if ($SequenceIndex[$p] >= $InputGlyphCount) {
@@ -4059,11 +4083,12 @@ class Otl
 									$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 									foreach ($this->GPOSLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-										$shift = $this->_applyGPOSsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GPOS_offset + $this->GSUB_length), $luType, $luFlag, $luMarkFilteringSet, $this->LuCoverage[$lu][$luc], $tag, 1, $is_old_spec);
-										if ($this->debugOTL && $shift) {
+										$applied = $this->_applyGPOSsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GPOS_offset + $this->GSUB_length), $luType, $luFlag, $luMarkFilteringSet, $this->LuCoverage[$lu][$luc], $tag, 1, $is_old_spec);
+										if ($this->debugOTL && $applied) {
 											$this->_dumpproc('GPOS', $lookupID, $subtable, $Type, $PosFormat, $ptr, $currGlyph, $level);
 										}
-										if ($shift) {
+										if ($applied) {
+											$shift = $applied;
 											break;
 										}
 									}
@@ -4126,6 +4151,7 @@ class Otl
 						$PosLookupRecord[$p]['SequenceIndex'] = $this->read_ushort();
 						$PosLookupRecord[$p]['LookupListIndex'] = $this->read_ushort();
 					}
+					$shift = 0;
 					for ($p = 0; $p < $PosCount; $p++) {
 						// Apply  $PosLookupRecord[$p]['LookupListIndex']  at   $PosLookupRecord[$p]['SequenceIndex']
 						if ($PosLookupRecord[$p]['SequenceIndex'] >= $InputGlyphCount) {
@@ -4145,11 +4171,12 @@ class Otl
 						$lucurrGID = $this->OTLdata[$luptr]['uni'];
 
 						foreach ($this->GPOSLookups[$lu]['Subtables'] as $luc => $lusubtable_offset) {
-							$shift = $this->_applyGPOSsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GPOS_offset + $this->GSUB_length), $luType, $luFlag, $luMarkFilteringSet, $this->LuCoverage[$lu][$luc], $tag, 1, $is_old_spec);
-							if ($this->debugOTL && $shift) {
+							$applied = $this->_applyGPOSsubtable($lu, $luc, $luptr, $lucurrGlyph, $lucurrGID, ($lusubtable_offset - $this->GPOS_offset + $this->GSUB_length), $luType, $luFlag, $luMarkFilteringSet, $this->LuCoverage[$lu][$luc], $tag, 1, $is_old_spec);
+							if ($this->debugOTL && $applied) {
 								$this->_dumpproc('GPOS', $lookupID, $subtable, $Type, $PosFormat, $ptr, $currGlyph, $level);
 							}
-							if ($shift) {
+							if ($applied) {
+								$shift = $applied;
 								break;
 							}
 						}

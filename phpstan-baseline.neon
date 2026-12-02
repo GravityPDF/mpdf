@@ -937,12 +937,6 @@ parameters:
 			path: src/Otl.php
 
 		-
-			message: '#^Variable \$shift might not be defined\.$#'
-			identifier: variable.undefined
-			count: 6
-			path: src/Otl.php
-
-		-
 			message: '#^Variable \$useGSUBtags might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
