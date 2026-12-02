@@ -1,0 +1,171 @@
+<?php
+
+namespace Mpdf;
+
+use Mpdf\Output\Destination;
+
+/**
+ * The headers a PDF is sent to the browser with, from Output() and OverWrite().
+ */
+class OutputHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
+{
+
+	/**
+	 * Output() sends the same headers inline and as a download, and no cache may store either.
+	 *
+	 * It runs in its own process, as Output() refuses to send headers once PHPUnit has printed.
+	 *
+	 * @param string $destination
+	 * @param string $disposition
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @dataProvider destinationProvider
+	 */
+	public function testOutputKeepsThePdfOutOfEveryCache($destination, $disposition)
+	{
+		$mpdf = new HeaderRecordingMpdf();
+		$mpdf->WriteHTML('<p>Hello</p>');
+
+		ob_start();
+		$mpdf->Output('doc.pdf', $destination);
+		ob_end_clean();
+
+		$this->assertCacheHeaders($mpdf->sentHeaders, $disposition);
+	}
+
+	/**
+	 * The destinations that send a PDF to the browser, and the disposition each sends it with.
+	 *
+	 * @return array
+	 */
+	public function destinationProvider()
+	{
+		return [
+			'inline' => [Destination::INLINE, 'inline'],
+			'download' => [Destination::DOWNLOAD, 'attachment'],
+		];
+	}
+
+	/**
+	 * OverWrite() sends the same headers as Output().
+	 *
+	 * @param string $destination
+	 * @param string $disposition
+	 *
+	 * @dataProvider destinationProvider
+	 */
+	public function testOverWriteKeepsThePdfOutOfEveryCache($destination, $disposition)
+	{
+		$source = new Mpdf(['mode' => 'c']);
+		$source->WriteHTML('<p>Hello</p>');
+		$file = tempnam(sys_get_temp_dir(), 'OutputHeaders');
+		file_put_contents($file, $source->Output('', Destination::STRING_RETURN));
+
+		$_SERVER['SERVER_NAME'] = 'localhost';
+		$mpdf = new HeaderRecordingMpdf(['mode' => 'c']);
+
+		try {
+			ob_start();
+			$mpdf->OverWrite($file, ['Hello'], ['Howdy'], $destination, 'doc.pdf');
+			ob_end_clean();
+		} finally {
+			unset($_SERVER['SERVER_NAME']);
+			unlink($file);
+		}
+
+		$this->assertCacheHeaders($mpdf->sentHeaders, $disposition);
+	}
+
+	/**
+	 * The length is left out when the client accepts a compressed response, which the server may give it.
+	 */
+	public function testTheLengthIsLeftOutWhenTheResponseMayBeCompressed()
+	{
+		$this->assertContains('Content-Length: 100', $this->headersFor('doc.pdf'));
+
+		$_SERVER['HTTP_ACCEPT_ENCODING'] = 'gzip';
+
+		try {
+			$headers = $this->headersFor('doc.pdf');
+		} finally {
+			unset($_SERVER['HTTP_ACCEPT_ENCODING']);
+		}
+
+		$this->assertEmpty(preg_grep('/^Content-Length:/', $headers));
+	}
+
+	/**
+	 * The file name is given as RFC 6266 describes, and as before to clients that read only filename.
+	 *
+	 * @param string $name
+	 * @param string $expected
+	 *
+	 * @dataProvider fileNameProvider
+	 */
+	public function testTheFileNameIsGivenAsRfc6266Describes($name, $expected)
+	{
+		$this->assertContains('Content-Disposition: attachment; ' . $expected, $this->headersFor($name));
+	}
+
+	/**
+	 * File names, and the filename parameters each is sent with.
+	 *
+	 * @return array
+	 */
+	public function fileNameProvider()
+	{
+		return [
+			'printable ASCII is sent as before, with no filename*' => ['Invoice 42 (final).pdf', 'filename="Invoice 42 (final).pdf"'],
+			'a quote no longer ends the name early' => ['say "hi".pdf', 'filename="say _hi_.pdf"; filename*=UTF-8\'\'say%20%22hi%22.pdf'],
+			'a backslash is not read as an escape' => ['a\\b.pdf', 'filename="a_b.pdf"; filename*=UTF-8\'\'a%5Cb.pdf'],
+			'a line break no longer stops the header being sent' => ["a\r\nb.pdf", 'filename="a__b.pdf"; filename*=UTF-8\'\'a%0D%0Ab.pdf'],
+			'UTF-8 keeps its bytes in filename, as before, and is added as filename*' => ['Résumé.pdf', 'filename="Résumé.pdf"; filename*=UTF-8\'\'R%C3%A9sum%C3%A9.pdf'],
+			'a name that is not UTF-8 keeps its bytes and has no filename*' => ["R\xE9sum\xE9.pdf", "filename=\"R\xE9sum\xE9.pdf\""],
+		];
+	}
+
+	/**
+	 * Asserts that the headers are the ones a PDF is sent with, and that no cache may store it.
+	 *
+	 * @param string[] $headers
+	 * @param string $disposition
+	 */
+	private function assertCacheHeaders(array $headers, $disposition)
+	{
+		$names = array_map(function ($header) {
+			return strtolower(strstr($header, ':', true));
+		}, $headers);
+		sort($names);
+
+		$this->assertSame(
+			['cache-control', 'content-disposition', 'content-length', 'content-type', 'expires', 'pragma', 'x-content-type-options', 'x-generator'],
+			$names
+		);
+		$this->assertContains('Content-Type: application/pdf', $headers);
+		$this->assertContains('Content-Disposition: ' . $disposition . '; filename="doc.pdf"', $headers);
+		$this->assertContains('Cache-Control: private, no-store, max-age=0', $headers);
+		$this->assertContains('Pragma: no-cache', $headers);
+	}
+
+	/**
+	 * The headers a 100 byte PDF named $name is sent with as a download.
+	 *
+	 * @param string $name
+	 *
+	 * @return string[]
+	 */
+	private function headersFor($name)
+	{
+		$mpdf = new HeaderRecordingMpdf(['mode' => 'c']);
+
+		$send = new \ReflectionMethod(Mpdf::class, 'sendPdfHeaders');
+		if (PHP_VERSION_ID < 80100) {
+			$send->setAccessible(true);
+		}
+		$send->invoke($mpdf, 'attachment', $name, 100);
+
+		return $mpdf->sentHeaders;
+	}
+
+}
