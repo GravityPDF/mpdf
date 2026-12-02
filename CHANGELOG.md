@@ -4,6 +4,7 @@ mPDF 8.3.x
 Backward incompatible changes
 -----------------------------
 * Table of contents entries are plain text. A `<tocentry>` or `TOC_Entry()` entry is now shown as the text it was given, as one made from a heading by `h2toc` already was. `TOC_Entry()` takes plain text, so `&amp;` now prints as written: decode the text with `htmlspecialchars_decode()` before passing it, and pass `&` rather than `&amp;` (#890)
+* Index entries keep only the inline formatting tags `b`, `strong`, `i`, `em`, `u`, `sup`, `sub` and `small`, and the line break `br`, without their attributes. Any other tag in an entry, such as `<span style="...">` or `<a href="...">`, now prints as text, and so does any markup that is not a whole tag. This applies to `<indexentry content="...">`, its `xref`, and `IndexEntry()`. A formatting tag left open is closed at the end of its entry. To style the index, write CSS for `div.mpdf_index_entry`, `div.mpdf_index_letter`, `div.mpdf_index_main` and `a.mpdf_index_link` (#889)
 
 New features
 ------------
