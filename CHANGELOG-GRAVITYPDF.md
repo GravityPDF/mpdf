@@ -305,6 +305,7 @@ Bugfixes
 * An image, barcode, form input, `<dottab>`, `<hr>`, `<meter>` or `<textcircle>` straight after a U+FEFF that left no text was not drawn, with no error. A PHP template saved as UTF-8 with a byte order mark and rendered after a `<style>` block hits this. A `<br>` in the same place was lost too, so the next text sat a line too high. [#870]
 * A document or text starting with a byte order mark threw "HTML contains invalid UTF-8 character(s)" on newer versions of PHP (seen on 8.2 to 8.5, not 7.4). The mark is valid UTF-8 and is dropped. U+FEFF elsewhere in the text of a core font, or of a direct call such as `WriteCell()` or `MultiCell()`, no longer draws a question mark or a missing glyph either. `Write()` and `Cell()` do not validate their text and still draw it. [#870]
 * `WriteHTML()` never returned for HTML ending in a cut-off UTF-8 sequence, such as `<p>\xE2`, or holding a lead byte above `\xF4` at its end. With an error handler that returns true, most other invalid UTF-8 hung as well. All invalid UTF-8 now logs the bad bytes, replaces them and carries on, or with `debug` on throws `MpdfException` with `Invalid input characters. Did you set $mpdf->charset_in properly?`. The message `HTML contains invalid UTF-8 character(s). See log for further details` is gone. [#873]
+* Text that was only `0`, such as a table cell holding `0` or `<b>0</b>` in a line, was drawn higher or lower than the text beside it, and so was its underline. The `0` was read as no text, so its line box was ignored and its baseline worked out from the font size alone. It now sits on the same baseline as any other text. [mpdf/mpdf#2254]
 
 ### Images and SVG
 
@@ -566,6 +567,7 @@ These changes do not change output.
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
+[mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
