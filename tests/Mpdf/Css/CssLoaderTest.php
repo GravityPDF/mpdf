@@ -58,12 +58,11 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * With a base path that isn't local, a stylesheet refused at its resolved path is still looked for under the
-	 * document root
+	 * With a local base path, a stylesheet refused at its resolved path is still looked for under the document root
 	 */
 	public function testARefusedStylesheetIsStillLookedForUnderTheDocumentRoot()
 	{
-		$this->mpdf->basepathIsLocal = false;
+		$this->mpdf->basepathIsLocal = true;
 		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
 
 		$this->assetFetcher->expects($this->exactly(2))
@@ -105,12 +104,11 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * With a base path that isn't local, a stylesheet missing at its resolved path is looked for under the document
-	 * root
+	 * With a local base path, a stylesheet missing at its resolved path is looked for under the document root
 	 */
 	public function testLoadStylesheetRetry()
 	{
-		$this->mpdf->basepathIsLocal = false;
+		$this->mpdf->basepathIsLocal = true;
 		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
 
 		$this->assetFetcher->expects($this->exactly(2))
@@ -122,14 +120,36 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * With a local base path, a missing stylesheet is fetched once, as there's no other path to try
+	 * With a base path on another site, a missing stylesheet is fetched once and never looked for under the document
+	 * root
 	 */
-	public function testAMissingStylesheetUnderALocalBasePathIsFetchedOnce()
+	public function testAMissingStylesheetUnderARemoteBasePathIsFetchedOnce()
 	{
-		$this->mpdf->basepathIsLocal = true;
-		$this->assetFetcher->expects($this->once())->method('fetchDataFromPath')->with('style.css')->willReturn('');
+		$this->mpdf->basepathIsLocal = false;
+		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
 
-		$this->assertSame('', $this->cssLoader->loadStylesheet('style.css'));
+		$this->assetFetcher->expects($this->once())
+			->method('fetchDataFromPath')
+			->with('https://assets.test/style.css')
+			->willReturn('');
+
+		$this->assertSame('', $this->cssLoader->loadStylesheet('https://assets.test/style.css'));
+	}
+
+	/**
+	 * With a base path on another site, a refused stylesheet is not looked for under the document root either
+	 */
+	public function testARefusedStylesheetUnderARemoteBasePathIsFetchedOnce()
+	{
+		$this->mpdf->basepathIsLocal = false;
+		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
+
+		$this->assetFetcher->expects($this->once())
+			->method('fetchDataFromPath')
+			->with('https://assets.test/style.css')
+			->willThrowException(new AssetFetchingException('refused'));
+
+		$this->assertSame('', $this->cssLoader->loadStylesheet('https://assets.test/style.css'));
 	}
 
 	public function testExtractExternalStylesheetUrls()
