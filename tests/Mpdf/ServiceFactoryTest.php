@@ -34,7 +34,9 @@ class ServiceFactoryTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$mpdf = new Mpdf([], $container);
 
 		$property = new \ReflectionProperty(Mpdf::class, 'fontFileFinder');
-		$property->setAccessible(true);
+		if (\PHP_VERSION_ID < 80100) {
+			$property->setAccessible(true);
+		}
 
 		$this->assertSame(FontFileFinder::class, get_class($property->getValue($mpdf)));
 	}
