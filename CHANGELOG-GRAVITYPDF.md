@@ -388,6 +388,10 @@ Bugfixes
 * An EAN or UPC code longer than the symbol holds is refused. [mpdf/mpdf#1334] [#39]
 * A `<title>` or `<meta>` written inside a `<script>`, `<style>`, `<textarea>` or HTML comment was read as the document's own: it became the PDF's title in place of the real `<title>` after it, or set its author, subject or keywords. These hold text, not elements, as they do in a browser. [#786] [#795]
 * Passing a class that only implements `AssetFetcherInterface` through the container as `assetFetcher` threw a `TypeError` while `Mpdf` was constructed. Only `AssetFetcher` or a subclass of it was accepted. [#858]
+* `Output()` sent a PDF to the browser marked `Cache-Control: public`, so a shared cache such as a proxy or CDN could serve a document made for one user to another. It now sends `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache` and `X-Content-Type-Options: nosniff`, and drops the unused `Content-Description`, `Content-Transfer-Encoding` and `Last-Modified`.
+* A file name with a double quote was cut short in the browser's Save dialog, and one with a line break lost its `Content-Disposition`. A quote, backslash or control character is now an underscore in `filename`, and a name outside ASCII is also sent as `filename*` (RFC 6266). Clients that read only `filename` get the name as before.
+* `OverWrite()` sent no cache headers and left the file name unquoted, so a space or semicolon cut it short. It now sends the same headers as `Output()`, with a download as `application/pdf`, and throws `MpdfException` when a web request has already sent output.
+* `Output()` to `I` or `D` from the command line threw `MpdfException` once the script had printed anything. It now writes the PDF after it, as `OverWrite()` did. In a web request, the exception names where output began only in debug mode.
 
 ### Font cache
 
