@@ -36,7 +36,9 @@ final class FormWriter
 
 			$this->mpdf->formobjects[$file]['n'] = $this->mpdf->n;
 
-			$transparencyGroup = $this->mpdf->transparencyAllowed();
+			// A group only where something in the form is translucent: some renderers, printing on macOS among
+			// them, drop what the page paints after a form that has one
+			$transparencyGroup = !empty($info['transparency']) && $this->mpdf->transparencyAllowed();
 
 			$this->writer->write('<</Type /XObject');
 			$this->writer->write('/Subtype /Form');

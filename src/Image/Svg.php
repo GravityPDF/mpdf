@@ -194,6 +194,13 @@ class Svg
 	 */
 	private $box;
 
+	/**
+	 * Whether the picture paints anything translucent, which is what its form object needs a transparency group for
+	 *
+	 * @var bool
+	 */
+	private $usesTransparency = false;
+
 	public function __construct(
 		Mpdf $mpdf,
 		Otl $otl,
@@ -307,6 +314,10 @@ class Svg
 		$info = $this->imageProcessor->getImage($srcpath, true, false, $orig_srcpath, $this->mpdf->interpolateImages);
 		if (!$info) {
 			return;
+		}
+
+		if (isset($info['masked'])) {
+			$this->usesTransparency = true;
 		}
 
 		// x,y,w,h define the reference rectangle
@@ -783,6 +794,7 @@ class Svg
 			$this->mpdf->gradients[$n]['extend'] = ['true', 'true'];
 			if ($trans) {
 				$this->mpdf->gradients[$n]['trans'] = true;
+				$this->usesTransparency = true;
 				$return .= ' /TGS' . ($n) . ' gs ';
 			}
 			$return .= ' /Sh' . ($n) . ' sh ';
@@ -1005,6 +1017,7 @@ class Svg
 			$this->mpdf->gradients[$n]['extend'] = ['true', 'true'];
 			if (isset($trans) && $trans) {
 				$this->mpdf->gradients[$n]['trans'] = true;
+				$this->usesTransparency = true;
 				$return .= ' /TGS' . ($n) . ' gs ';
 			}
 			$return .= ' /Sh' . ($n) . ' sh ';
@@ -3205,6 +3218,7 @@ class Svg
 		$this->svg_info = [];
 		$this->viewports = [];
 		$this->box = null;
+		$this->usesTransparency = false;
 		$last_gradid = ''; // mPDF 6
 		$last_svg_fontid = ''; // mPDF 6
 		$last_svg_fontdefw = ''; // mPDF 6
@@ -3279,7 +3293,7 @@ class Svg
 				'h' => -$this->svg_info['h'] * $this->kp,
 			];
 
-			return $box + ['data' => $this->svg_string];
+			return $box + ['data' => $this->svg_string, 'transparency' => $this->usesTransparency];
 		}
 	}
 
@@ -4341,6 +4355,9 @@ class Svg
 	private function opacityState(array $alphas)
 	{
 		$alphas = array_map([$this->mpdf, 'allowedAlpha'], $alphas);
+		if (min($alphas) < 1) {
+			$this->usesTransparency = true;
+		}
 		$gs = $this->mpdf->AddExtGState($alphas + ['BM' => '/Normal']);
 		$this->mpdf->extgstates[$gs]['fo'] = true;
 
