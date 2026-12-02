@@ -40,11 +40,11 @@ class Br extends Tag
 			}
 			if (count($iBDF)) {
 				ksort($iBDF);
-				for ($i = count($iBDF) - 1; $i >= 0; $i--) {
-					$inlinepre .= $this->mpdf->_setBidiCodes('end', $iBDF[$i]);
+				foreach (array_reverse($iBDF) as $popd) {
+					$inlinepre .= $this->mpdf->_setBidiCodes('end', $popd);
 				}
-				for ($i = 0; $i < count($iBDF); $i++) {
-					$inlinepost .= $this->mpdf->_setBidiCodes('start', $iBDF[$i]);
+				foreach ($iBDF as $popd) {
+					$inlinepost .= $this->mpdf->_setBidiCodes('start', $popd);
 				}
 			}
 		}
