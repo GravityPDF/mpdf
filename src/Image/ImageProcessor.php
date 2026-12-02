@@ -265,7 +265,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 			return $this->imageError('', false, 'GD library needed to parse image files');
 		}
 
-		if ($this->mpdf->PDFA || $this->mpdf->PDFX) {
+		if (!$this->transparencyAllowed()) {
 			$mask = false;
 		}
 
@@ -361,7 +361,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 			// Read transparency info
 			$trns = [];
 			$trnsrgb = false;
-			if (!$this->mpdf->PDFA && !$this->mpdf->PDFX && !$mask) {  // mPDF 6 added NOT mask
+			if ($this->transparencyAllowed() && !$mask) {  // mPDF 6 added NOT mask
 				$p = strpos($data, 'tRNS');
 				if ($p) {
 					$n = $this->fourBytesToInt(substr($data, ($p - 4), 4));
@@ -580,6 +580,20 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 		}
 
 		return gzcompress($data);
+	}
+
+	/**
+	 * Whether an image may keep its transparency: PDF/A-1 and PDF/X-1a forbid it, PDF/A-2 and PDF/A-3 do not
+	 *
+	 * @return bool
+	 */
+	private function transparencyAllowed()
+	{
+		if ($this->mpdf->PDFX) {
+			return false;
+		}
+
+		return !$this->mpdf->PDFA || strpos((string) $this->mpdf->PDFAversion, '1') !== 0;
 	}
 
 	/**
@@ -882,7 +896,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 
 		} elseif (($this->mpdf->PDFA || $this->mpdf->PDFX) && $pngalpha) {
 
-			// Remove alpha channel
+			// Convert to the colour space the standard allows; convertImage() drops the alpha channel where it forbids transparency
 			if ($this->mpdf->restrictColorSpace === 1) { // Grayscale
 				$info = $this->convertImage($data, $colspace, 'DeviceGray', $w, $h, $ppUx, $pngalpha, $gamma, $ct); // mPDF 5.7.2 Gamma correction
 			} elseif ($this->mpdf->restrictColorSpace === 3) { // CMYK
@@ -890,7 +904,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 			} elseif ($this->mpdf->PDFA) { // RGB
 				$info = $this->convertImage($data, $colspace, 'DeviceRGB', $w, $h, $ppUx, $pngalpha, $gamma, $ct); // mPDF 5.7.2 Gamma correction
 			}
-			if (($this->mpdf->PDFA && !$this->mpdf->PDFAauto) || ($this->mpdf->PDFX && !$this->mpdf->PDFXauto)) {
+			if (!$this->transparencyAllowed() && (($this->mpdf->PDFA && !$this->mpdf->PDFAauto) || ($this->mpdf->PDFX && !$this->mpdf->PDFXauto))) {
 				$this->mpdf->PDFAXwarnings[] = sprintf('Transparency (alpha channel) not permitted in PDFA or PDFX files - %s - (Image converted to one without transparency.)', $file);
 			}
 
@@ -913,10 +927,6 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 
 			// Alpha channel set (including using tRNS for Paletted images)
 			if ($pngalpha) {
-				if ($this->mpdf->PDFA) {
-					throw new \Mpdf\MpdfException(sprintf('PDFA1-b does not permit images with alpha channel transparency (%s).', $file));
-				}
-
 				$imgalpha = imagecreate($w, $h);
 				// generate gray scale pallete
 				for ($c = 0; $c < 256; ++$c) {
