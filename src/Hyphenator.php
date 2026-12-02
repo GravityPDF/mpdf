@@ -83,12 +83,12 @@ class Hyphenator
 		$startpunctuation = "\xc2\xab\xc2\xbf\xe2\x80\x98\xe2\x80\x9b\xe2\x80\x9c\xe2\x80\x9f";
 		$endpunctuation = "\xe2\x80\x9e\xe2\x80\x9d\xe2\x80\x9a\xe2\x80\x99\xc2\xbb";
 
-		if (preg_match('/^(["\'' . $startpunctuation . '])+(.{' . $this->mpdf->SHYcharmin . ',})$/u', $word, $m)) {
+		if (preg_match('/^(["\'' . $startpunctuation . ']+)(.+)$/u', $word, $m)) {
 			$prepre = $m[1];
 			$word = $m[2];
 		}
 
-		if (preg_match('/^(.{' . $this->mpdf->SHYcharmin . ',})([\'\.,;:!?"' . $endpunctuation . ']+)$/u', $word, $m)) {
+		if (preg_match('/^(.+?)([\'\.,;:!?"' . $endpunctuation . ']+)$/u', $word, $m)) {
 			$word = $m[1];
 			$postpost = $m[2];
 		}
@@ -98,7 +98,7 @@ class Hyphenator
 		}
 
 		$success = false;
-		$preprelen = mb_strlen($prepre);
+		$preprelen = mb_strlen($prepre, 'UTF-8');
 
 		if (isset($this->words[mb_strtolower($word)])) {
 			foreach ($this->words[mb_strtolower($word)] as $i) {
@@ -117,9 +117,11 @@ class Hyphenator
 			$text_word = mb_strtolower($text_word, 'UTF-8');
 			$hyphenated_word = [];
 
-			for ($position = 0; $position <= ($word_length - $this->mpdf->SHYcharmin); $position++) {
+			// Patterns are looked up from a single letter whatever SHYcharmin is: that is the shortest word to hyphenate,
+			// and languages such as Italian, Spanish and Polish rely on patterns like "1b" or "a1"
+			for ($position = 0; $position < $word_length; $position++) {
 				$maxwins = min($word_length - $position, $this->mpdf->SHYcharmax);
-				for ($win = $this->mpdf->SHYcharmin; $win <= $maxwins; $win++) {
+				for ($win = 1; $win <= $maxwins; $win++) {
 					$letters = mb_substr($text_word, $position, $win, 'UTF-8');
 					if (!isset($this->patterns[$letters])) {
 						continue;
