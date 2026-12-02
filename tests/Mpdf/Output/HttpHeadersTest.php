@@ -88,20 +88,65 @@ class HttpHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 
 	/**
 	 * Once output has begun no header can be sent, so none is tried and the PDF is not sent either.
+	 *
+	 * Only in debug mode does the message say where output began, as the path is the server's own.
+	 *
+	 * @param bool $debug
+	 * @param string $expected
+	 *
+	 * @dataProvider debugProvider
 	 */
-	public function testNothingIsSentOnceOutputHasBegun()
+	public function testNothingIsSentOnceOutputHasBegun($debug, $expected)
 	{
 		$headers = new RecordingHttpHeaders();
 		$headers->outputBegun = true;
 
 		try {
-			$headers->send('attachment', 'doc.pdf', 100, true);
+			$headers->send('attachment', 'doc.pdf', 100, true, $debug);
 			$this->fail('The headers were sent after output had begun');
 		} catch (MpdfException $e) {
-			$this->assertSame('Data has already been sent to output (test.php at line 1), unable to output PDF file', $e->getMessage());
+			$this->assertSame($expected, $e->getMessage());
 		}
 
 		$this->assertSame([], $headers->sentHeaders);
+	}
+
+	/**
+	 * Debug mode off and on, and the message each gives once output has begun.
+	 *
+	 * @return array
+	 */
+	public function debugProvider()
+	{
+		return [
+			'debug off' => [false, 'Data has already been sent to output, unable to output PDF file'],
+			'debug on' => [true, 'Data has already been sent to output (test.php at line 1), unable to output PDF file'],
+		];
+	}
+
+	/**
+	 * From the command line no headers are sent, so a PDF can follow what the script printed, from
+	 * Output() and from OverWrite() alike.
+	 */
+	public function testFromTheCommandLineThePdfFollowsWhatTheScriptPrinted()
+	{
+		if (!headers_sent()) {
+			$this->markTestSkipped('The test runner has printed nothing, so output has not begun');
+		}
+
+		$mpdf = new Mpdf(['mode' => 'c']);
+		$mpdf->WriteHTML('<p>Hello</p>');
+
+		ob_start();
+		$mpdf->Output('doc.pdf', Destination::DOWNLOAD);
+		$output = ob_get_clean();
+
+		ob_start();
+		(new Mpdf(['mode' => 'c']))->OverWrite($this->sourceFile(), ['Hello'], ['Howdy'], Destination::DOWNLOAD, 'doc.pdf');
+		$overWrite = ob_get_clean();
+
+		$this->assertStringStartsWith('%PDF-', $output);
+		$this->assertStringStartsWith('%PDF-', $overWrite);
 	}
 
 	/**
@@ -205,7 +250,7 @@ class HttpHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	private function headersFor($name)
 	{
 		$headers = new RecordingHttpHeaders();
-		$headers->send('attachment', $name, 100, true);
+		$headers->send('attachment', $name, 100, true, false);
 
 		return $headers->sentHeaders;
 	}

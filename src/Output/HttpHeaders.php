@@ -23,15 +23,17 @@ class HttpHeaders
 	 * @param string $name the file name
 	 * @param int $length the size of the document in bytes
 	 * @param bool $exposeVersion whether X-Generator names the version of mPDF
+	 * @param bool $debug whether the exception names the file and line output began at
 	 *
 	 * @throws \Mpdf\MpdfException when output has already begun, and the headers can no longer be sent
 	 */
-	public function send($disposition, $name, $length, $exposeVersion)
+	public function send($disposition, $name, $length, $exposeVersion, $debug)
 	{
 		if ($this->headersSent($file, $line)) {
-			throw new MpdfException(
-				sprintf('Data has already been sent to output (%s at line %s), unable to output PDF file', $file, $line)
-			);
+			throw new MpdfException(sprintf(
+				'Data has already been sent to output%s, unable to output PDF file',
+				$debug ? sprintf(' (%s at line %s)', $file, $line) : ''
+			));
 		}
 
 		$this->sendHeader('Content-Type: application/pdf');
@@ -49,7 +51,9 @@ class HttpHeaders
 	}
 
 	/**
-	 * Whether output has begun, setting $file and $line to where it did.
+	 * Whether output has begun, so headers can no longer be sent, setting $file and $line to where it did.
+	 *
+	 * The command line sends no headers, so the PDF can follow anything a script printed before it.
 	 *
 	 * @param string $file
 	 * @param int $line
@@ -58,7 +62,7 @@ class HttpHeaders
 	 */
 	protected function headersSent(&$file, &$line)
 	{
-		return headers_sent($file, $line);
+		return PHP_SAPI !== 'cli' && headers_sent($file, $line);
 	}
 
 	/**

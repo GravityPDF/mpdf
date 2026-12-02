@@ -10745,7 +10745,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					throw new \Mpdf\MpdfException('Output has already been sent from the script - PDF file generation aborted.');
 				}
 
-				$this->httpHeaders->send('inline', $name, $this->buffer->getLength(), $this->exposeVersion);
+				$this->httpHeaders->send('inline', $name, $this->buffer->getLength(), $this->exposeVersion, $this->debug);
 
 				$this->buffer->writeToOutput();
 
@@ -10753,7 +10753,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::DOWNLOAD:
 
-				$this->httpHeaders->send('attachment', $name, $this->buffer->getLength(), $this->exposeVersion);
+				$this->httpHeaders->send('attachment', $name, $this->buffer->getLength(), $this->exposeVersion, $this->debug);
 
 				$this->buffer->writeToOutput();
 
@@ -28517,7 +28517,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		switch ($dest) {
 			case Destination::INLINE:
 				if (isset($_SERVER['SERVER_NAME'])) {
-					$this->httpHeaders->send('inline', $file_out, strlen($pdf), $this->exposeVersion);
+					$this->httpHeaders->send('inline', $file_out, strlen($pdf), $this->exposeVersion, $this->debug);
 				}
 
 				echo $pdf;
@@ -28546,7 +28546,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::DOWNLOAD: // Download file
 			default:
-				$this->httpHeaders->send('attachment', $file_out, strlen($pdf), $this->exposeVersion);
+				$this->httpHeaders->send('attachment', $file_out, strlen($pdf), $this->exposeVersion, $this->debug);
 
 				echo $pdf;
 
