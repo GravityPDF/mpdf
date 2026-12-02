@@ -98,6 +98,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	const VISIBILITY_GROUPS = ['printonly' => 'OC1', 'screenonly' => 'OC2', 'hidden' => 'OC3'];
 
 	/**
+	 * The tags an index entry keeps; any other prints as text
+	 */
+	const INDEX_ENTRY_TAGS = ['b', 'strong', 'i', 'em', 'u', 'sup', 'sub', 'small', 'br'];
+
+	/**
 	 * The output intent profile a PDF/X-4 document embeds where ICCProfile names none: U.S. web-coated
 	 * (SWOP) grade 3, a printer profile, as ISO 15930-7 asks of the output intent
 	 */
@@ -25085,6 +25090,8 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			return;
 		}
 
+		$txt = HtmlTags::keepOnly($txt, self::INDEX_ENTRY_TAGS);
+
 		// Search the reference (AND Ref/PageNo) in the array
 		$Present = false;
 		/* -- TABLES -- */
@@ -25120,6 +25127,9 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	// Added function to add a reference "Elephants. See Chickens"
 	function IndexEntrySee($txta, $txtb)
 	{
+		$txta = HtmlTags::keepOnly($txta, self::INDEX_ENTRY_TAGS);
+		$txtb = HtmlTags::keepOnly($txtb, self::INDEX_ENTRY_TAGS);
+
 		if ($this->directionality == 'rtl') { // *OTL*
 			// ONLY DO THIS IF NOT IN TAGS
 			if ($txta == strip_tags($txta)) {
@@ -25221,7 +25231,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		for ($i = 0; $i < $size; $i++) {
 			$txt = $this->Reference[$i]['t'];
-			$txt = strip_tags($txt); // mPDF 6
+			$txt = html_entity_decode(strip_tags($txt), ENT_QUOTES, 'UTF-8');
 			$txt = $this->purify_utf8($txt);
 			$this->Reference[$i]['uf'] = $txt; // Unformatted e.g. pure utf-8 encoded characters, no mark-up/tags
 			// Used for ordering and collation
@@ -25288,7 +25298,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				if ($usedivletters) {
 					$lett = $this->Reference[$i]['d'];
 					if ($lett != $last_lett) {
-						$html .= '<div class="mpdf_index_letter">' . $lett . '</div>';
+						$html .= '<div class="mpdf_index_letter">' . htmlspecialchars($lett, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</div>';
 					}
 				}
 				$txt = $this->Reference[$i]['t'];

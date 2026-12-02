@@ -386,4 +386,39 @@ class TagsTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$this->assertSame($expected, Tags::name($content));
 	}
 
+	/**
+	 * HTML, and how it is rebuilt keeping b, i and br
+	 *
+	 * @return array
+	 */
+	public static function keepOnlyProvider()
+	{
+		return [
+			'kept tags lose their attributes' => ['<b class="x">a</b> <I>b</I>', '<b>a</b> <i>b</i>'],
+			'another tag prints as text' => ['a <span>b</span>', 'a &lt;span&gt;b&lt;/span&gt;'],
+			'text is escaped, its entities kept' => ['"a" & b &amp; c', '&quot;a&quot; &amp; b &amp; c'],
+			'a tag not starting with its name is text' => ['< b>a', '&lt; b&gt;a'],
+			'a longer name is another tag' => ['<bold>a', '&lt;bold&gt;a'],
+			'an attribute value stays inside its tag' => ['<i title="<b>">a</i>', '<i>a</i>'],
+			'a void element closes itself' => ['a<br>b<br/>c</br>', 'a<br />b<br />c'],
+			'tags left open are closed' => ['<b><i>a', '<b><i>a</i></b>'],
+			'an end tag closes those inside it' => ['<b><i>a</b>b</i>', '<b><i>a</i></b>b'],
+			'an end tag closing nothing is dropped' => ['a</b>', 'a'],
+			'invalid UTF-8 is replaced' => ["a\xFFb", "a\xEF\xBF\xBDb"],
+		];
+	}
+
+	/**
+	 * Only the named tags are kept; everything else prints as text
+	 *
+	 * @dataProvider keepOnlyProvider
+	 *
+	 * @param string $html
+	 * @param string $expected
+	 */
+	public function testKeepOnly($html, $expected)
+	{
+		$this->assertSame($expected, Tags::keepOnly($html, ['b', 'i', 'br']));
+	}
+
 }

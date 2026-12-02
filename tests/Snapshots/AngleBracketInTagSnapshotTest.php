@@ -66,8 +66,8 @@ class AngleBracketInTagSnapshotTest extends Snapshot
 			<p class="caption">SVG text with a ">" in an attribute: "Hello", then a Hebrew word in a Hebrew font.</p>
 			<svg xmlns="http://www.w3.org/2000/svg" width="200" height="30"><text x="2" y="20" font-size="16" data-note="a > b">Hello שלום</text></svg>
 
-			<p class="caption">An index entry whose span has a title holding "1:2": the index lists "Mammals", then "- Elephants 1" under it.</p>
-			<p><indexentry content="&lt;span title=&quot;ratio &gt; 1:2&quot;&gt;Mammals&lt;/span&gt;:Elephants" />Entry</p>
+			<p class="caption">An index entry whose bold tag has a title holding "1:2": the index lists "Mammals" in bold, then "- Elephants 1" under it.</p>
+			<p><indexentry content="&lt;b title=&quot;ratio &gt; 1:2&quot;&gt;Mammals&lt;/b&gt;:Elephants" />Entry</p>
 			<indexinsert usedivletters="off" />
 		</body></html>';
 
