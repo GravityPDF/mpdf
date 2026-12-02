@@ -5,9 +5,12 @@ Backward incompatible changes
 -----------------------------
 * Table of contents entries are plain text. A `<tocentry>` or `TOC_Entry()` entry is now shown as the text it was given, as one made from a heading by `h2toc` already was. `TOC_Entry()` takes plain text, so `&amp;` now prints as written: decode the text with `htmlspecialchars_decode()` before passing it, and pass `&` rather than `&amp;` (#890)
 * Index entries keep only the inline formatting tags `b`, `strong`, `i`, `em`, `u`, `sup`, `sub` and `small`, and the line break `br`, without their attributes. Any other tag in an entry, such as `<span style="...">` or `<a href="...">`, now prints as text, and so does any markup that is not a whole tag. This applies to `<indexentry content="...">`, its `xref`, and `IndexEntry()`. A formatting tag left open is closed at the end of its entry. To style the index, write CSS for `div.mpdf_index_entry`, `div.mpdf_index_letter`, `div.mpdf_index_main` and `a.mpdf_index_link` (#889)
+* **Base paths and remote assets are handled more strictly.** A base path, from `<base href>` or `SetBasePath()`, through a stream wrapper not in `whitelistStreamWrappers` is ignored with a warning, and the previous base path stays in use; add the wrapper to keep it. A path that chains several wrappers is refused unless all are allowed. `http` and `https` assets always go through the HTTP client, so a client that refuses some hosts now refuses them wherever they appear; to keep loading from such a host, pass a client from the container that allows it. Assets through other allowed wrappers, such as `s3`, are opened by PHP (#894)
+* **Files on a network share are read only when `allowedLocalPaths` lists the share.** An image at a path such as `\\server\share\image.png` was read from the share, and a stylesheet or attachment there was requested as `http://server/share/...`. A file on a share is now never requested over HTTP, and one on a share that isn't listed isn't loaded: an image or attachment logs a warning, a stylesheet is skipped, and with `'debug' => true` they throw. A base path on such a share is ignored. To keep reading from a share, list it in `allowedLocalPaths` with your other asset folders, for example `['C:\\inetpub\\wwwroot', '\\\\server\\share\\wp-content']`, as listing folders limits every local read to them (#894)
 
 New features
 ------------
+* `allowedLocalPaths` limits the folders images, stylesheets and attachments are read from. Give a folder or a list of folders, local or on a network share; `..` and symbolic links are resolved before the check, and an empty string or array allows none. The default, `null`, allows any local path but no network share. On Windows a share path is compared as written, so list only shares where no one untrusted can create links (#894)
 * Refactored CssManager (@jakejackson1, #2150)
 * Snapshot testing (@jakejackson1, #2148)
 * Reduce memory usage by using array buffer (@jorrit #2151)
@@ -28,6 +31,9 @@ Bugfixes
 * Fixed Sun-ExtA and Sun-ExtB being rejected as web fonts by Chromium and Firefox. Their malformed vertical layout tables, Sun-ExtB's stale `DSIG` and the substitutions in Sun-ExtA that name glyphs it does not have are removed from the bundled fonts (#881)
 * Fixed a `TypeError` when reading a font with `useOTL` on, such as Sun-ExtA, where a GSUB subtable records no substitutions (#881)
 * Replaced the `strcoll()` call deprecated in PHP 8.6 when sorting an index: entries are collated with ext-intl's `Collator`, or by byte without it
+* Fixed a `ValueError` on PHP 8 that stopped the document when an image path held `%00`. It is now treated as missing (#894)
+* Fixed a base path ending in a backslash, such as `SetBasePath('C:\\dir\\')`, making a `../` path climb one folder too few (#894)
+* Fixed a relative path whose first folder has a one-letter name, such as `a/img.png`, losing that folder when it was resolved (#894)
 
 mPDF 8.2.x
 ===========================

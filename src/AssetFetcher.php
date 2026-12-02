@@ -5,6 +5,7 @@ namespace Mpdf;
 use Mpdf\File\LocalContentLoaderInterface;
 use Mpdf\File\StreamWrapperChecker;
 use Mpdf\Http\ClientInterface;
+use Mpdf\Exception\AssetFetchingException;
 use Mpdf\Log\Context as LogContext;
 use Mpdf\PsrHttpMessageShim\Request;
 use Mpdf\PsrLogAwareTrait\PsrLogAwareTrait;
@@ -30,6 +31,18 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 		$this->logger = $logger;
 	}
 
+	/**
+	 * Reads a local file from disk, opens a path through another allowed stream wrapper, such as s3://, with PHP, and
+	 * fetches an http or https URL through the HTTP client
+	 *
+	 * @param string $path
+	 * @param string|false|null $originalSrc The path as written, before the base path resolved it
+	 *
+	 * @return string
+	 *
+	 * @throws \Mpdf\Exception\AssetFetchingException If a path uses a stream wrapper that isn't allowed, or is a file
+	 *                                                 outside `allowedLocalPaths`
+	 */
 	public function fetchDataFromPath($path, $originalSrc = null)
 	{
 		// ServiceFactory checks too, through CheckedAssetFetcher. This covers an AssetFetcher built directly
@@ -37,31 +50,121 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 
 		$this->mpdf->GetFullPath($path);
 
-		return $this->isPathLocal($path) || ($originalSrc !== null && $this->isPathLocal($originalSrc))
-			? $this->fetchLocalContent($path, $originalSrc)
-			: $this->fetchRemoteContent($path);
+		$data = (string) $this->fetchLocalContent($path, $originalSrc);
+
+		if ($data !== '') {
+			return $data;
+		}
+
+		// Say why an original source on disk was passed over. Only an absolute one is checked, as PHP would look up a
+		// relative one in the working directory rather than under the base path
+		if ($originalSrc && $this->mpdf->basepathIsLocal && $this->isAbsolute($originalSrc) && $this->isFileOutsideFolders($originalSrc)) {
+			$this->logger->warning(sprintf('File "%s" is outside "allowedLocalPaths", so it was not read from disk', $originalSrc), ['context' => LogContext::REMOTE_CONTENT]);
+		}
+
+		if ($this->isPathLocal($path)) {
+			return '';
+		}
+
+		// A file on a listed share is only read from disk, so a missing one isn't requested over HTTP
+		if (!Path::isLocal($path) && !Path::isOnListedShare($path, $this->mpdf->allowedLocalPaths)) {
+			return $this->usesOtherStreamWrapper($path) ? (string) $this->loadIfOpenable($path, 'through its stream wrapper') : $this->fetchRemoteContent($path);
+		}
+
+		if ($this->isFileOutsideFolders($path)) {
+			throw new AssetFetchingException(sprintf('File "%s" is outside "allowedLocalPaths"', $path));
+		}
+
+		// A missing file comes back empty, so a caller can try another path
+		return '';
 	}
 
+	/**
+	 * Whether a path is absolute: it starts at the root, with a drive letter, with file://, or on a network share
+	 *
+	 * @param string $path
+	 *
+	 * @return bool
+	 */
+	private function isAbsolute($path)
+	{
+		return Path::isFileUrl($path) || strspn($path, '/\\', 0, 1) === 1 || preg_match('@^[a-z]:[/\\\\]@i', $path) === 1;
+	}
+
+	/**
+	 * Whether a path is an existing file outside `allowedLocalPaths`. Never with no folders listed
+	 *
+	 * @param string $path
+	 *
+	 * @return bool
+	 */
+	private function isFileOutsideFolders($path)
+	{
+		return $this->mpdf->allowedLocalPaths !== null && Path::resolveOnDisk($path) !== false && !$this->isPathLocal($path);
+	}
+
+	/**
+	 * Reads an asset from disk: the original source first if the base path is local, then the resolved path. Returns
+	 * an empty string if neither can be read
+	 *
+	 * @param string $path
+	 * @param string|null $originalSrc
+	 *
+	 * @return string
+	 */
 	public function fetchLocalContent($path, $originalSrc)
 	{
-		$data = '';
+		if ($originalSrc && $this->mpdf->basepathIsLocal && ($file = $this->fileToRead($originalSrc)) !== false) {
+			$data = $this->loadIfOpenable($file, 'with local basepath');
 
-		if ($originalSrc && $this->mpdf->basepathIsLocal && $check = @fopen($originalSrc, 'rb')) {
-			fclose($check);
-			$path = $originalSrc;
-			$this->logger->debug(sprintf('Fetching content of file "%s" with local basepath', $path), ['context' => LogContext::REMOTE_CONTENT]);
-
-			return $this->contentLoader->load($path);
+			if ($data !== null) {
+				return $data;
+			}
 		}
 
-		if ($path && $check = @fopen($path, 'rb')) {
-			fclose($check);
-			$this->logger->debug(sprintf('Fetching content of file "%s" with non-local basepath', $path), ['context' => LogContext::REMOTE_CONTENT]);
-
-			return $this->contentLoader->load($path);
+		if ($path && ($file = $this->fileToRead($path)) !== false) {
+			return (string) $this->loadIfOpenable($file, 'with non-local basepath');
 		}
 
-		return $data;
+		return '';
+	}
+
+	/**
+	 * Loads a file through the content loader if it can be opened, or returns null, so a loader from the container is
+	 * never handed a missing file
+	 *
+	 * @param string $file
+	 * @param string $how How it was found, for the debug log
+	 *
+	 * @return string|null
+	 */
+	private function loadIfOpenable($file, $how)
+	{
+		$check = @fopen($file, 'rb');
+
+		if (!$check) {
+			return null;
+		}
+
+		fclose($check);
+		$this->logger->debug(sprintf('Fetching content of file "%s" %s', $file, $how), ['context' => LogContext::REMOTE_CONTENT]);
+
+		return (string) $this->contentLoader->load($file);
+	}
+
+	/**
+	 * Whether a path goes through a registered stream wrapper other than http and https, such as s3:// or ftp://. The
+	 * wrapper has already been checked against `whitelistStreamWrappers`
+	 *
+	 * @param string $path
+	 *
+	 * @return bool
+	 */
+	private function usesOtherStreamWrapper($path)
+	{
+		$wrapper = Path::wrapper($path);
+
+		return $wrapper !== null && !in_array($wrapper, ['http', 'https'], true) && in_array($wrapper, array_map('strtolower', \stream_get_wrappers()), true);
 	}
 
 	public function fetchRemoteContent($path)
@@ -101,9 +204,36 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 		return $data;
 	}
 
+	/**
+	 * Whether `allowedLocalPaths` lets mPDF read a path from disk. mPDF's own missing-image placeholder is always
+	 * allowed
+	 *
+	 * @param string $path
+	 *
+	 * @return bool
+	 */
 	public function isPathLocal($path)
 	{
-		return Path::isLocal($path);
+		return $this->fileToRead($path) !== false;
+	}
+
+	/**
+	 * The path to open on disk, or false if `allowedLocalPaths` doesn't allow it. mPDF's own missing-image
+	 * placeholder is always allowed
+	 *
+	 * @param string $path
+	 *
+	 * @return string|false
+	 */
+	private function fileToRead($path)
+	{
+		$file = Path::fileToRead($path, $this->mpdf->allowedLocalPaths);
+
+		if ($file === false && Path::isSameFile($path, $this->mpdf->noImageFile)) {
+			return realpath($this->mpdf->noImageFile);
+		}
+
+		return $file;
 	}
 
 }

@@ -625,7 +625,7 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 		$tooLarge = sprintf('File attachment %s is not embedded: it is larger than the %d bytes "annotationFileMaxSize" allows', $path, $limit);
 
 		// Avoids reading a local file that is already too large; the length check below enforces the limit
-		if ($limit > 0 && Path::isLocal($path) && @filesize($path) > $limit) {
+		if ($limit > 0 && Path::isAllowedLocal($path, $this->mpdf->allowedLocalPaths) && @filesize($path) > $limit) {
 			throw new MpdfAnnotationException($tooLarge);
 		}
 

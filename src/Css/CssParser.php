@@ -143,7 +143,7 @@ class CssParser
 		$externalCssCount = count($externalCss);
 		while ($externalCssCount) {
 			$path = htmlspecialchars_decode($externalCss[$ind]);
-			$path = Path::relativeToAbsolutePath($path, $this->mpdf->basepath);
+			$path = Path::relativeToAbsolutePath($path, $this->mpdf->basepath, $this->mpdf->allowedLocalPaths);
 			if (strpos($path, '//') === false) { // mPDF 5.7.3
 				$path = preg_replace('/\.css\?.*$/', '.css', $path);
 			}

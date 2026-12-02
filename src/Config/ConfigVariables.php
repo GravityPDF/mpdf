@@ -315,6 +315,12 @@ class ConfigVariables
 			// Note: for security reasons the `phar` stream cannot be used @see https://github.com/mpdf/mpdf/issues/949
 			'whitelistStreamWrappers' => ['http', 'https', 'file'],
 
+			// The folders images, stylesheets and attachments may be read from: an array of absolute paths, e.g.
+			// ['/var/www/html/wp-content', '\\\\server\\share\\uploads'], or one path as a string. '' or [] allows none.
+			// null, the default, allows any local path but no network share. A share is read only when listed here, and
+			// never requested over HTTP
+			'allowedLocalPaths' => null,
+
 			// TEXT SPACING & JUSTIFICATION
 
 			// Specify whether kerning should be used when CSS font-kerning="auto" used for HTML,
