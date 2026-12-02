@@ -285,6 +285,7 @@ Bugfixes
 * A zero-width space was drawn, and gave no line break, in core fonts and in text written outside `WriteHTML()`. [#463] [#503]
 * When a hyphenation hyphen moved to the next line, its record stayed on the line before. In a bidi paragraph that drew a hyphen in the wrong place and dropped the one that moved. [mpdf/mpdf#1831] [#145]
 * A hyphen inserted at a line break had no bidi direction. It now takes the direction of the word it breaks. [#116] [#137]
+* Automatic hyphenation broke words where their language does not allow it. In German, `Frühstück` broke as `Frühs-tück` and `Bergsteigerdorf` as `Bergs-teigerdorf`; in English, `hyphenation` as `hyphe-nation`. A pattern holding a letter such as ü or ß put its values between the wrong letters, and where patterns overlapped, the last one matched decided instead of the highest. [mpdf/mpdf#2242]
 * `$extgstates` had no default, so `count()` on it threw a `TypeError` on PHP 8. [mpdf/mpdf#2135] [#20]
 * `rotate: 90deg` on a positioned block turned it on PHP 5.6 to 7.4 but not on PHP 8, where `"90deg" == 90` is false. The angle is now read as tables read it: whole degrees, with or without `deg`, so `270deg` turns the block as `-90` does. A positioned block also takes `180deg` as it takes `180`. [#579]
 * `background-size` lengths such as `60mm` or `100px` drew the image 2.83 times too small, because they were used as points. [#574]
@@ -578,6 +579,7 @@ These changes do not change output.
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [mpdf/mpdf#2240]: https://github.com/mpdf/mpdf/issues/2240
+[mpdf/mpdf#2242]: https://github.com/mpdf/mpdf/pull/2242
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
