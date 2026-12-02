@@ -1179,6 +1179,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	private $crossReferenceWriter;
 
 	/**
+	 * @var \Mpdf\Output\HttpHeaders
+	 */
+	private $httpHeaders;
+
+	/**
 	 * @var string[]
 	 */
 	private $services;
@@ -10736,17 +10741,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::INLINE:
 
-				if (headers_sent($filename, $line)) {
-					throw new \Mpdf\MpdfException(
-						sprintf('Data has already been sent to output (%s at line %s), unable to output PDF file', $filename, $line)
-					);
-				}
-
 				if ($this->debug && !$this->allow_output_buffering && ob_get_contents()) {
 					throw new \Mpdf\MpdfException('Output has already been sent from the script - PDF file generation aborted.');
 				}
 
-				$this->sendPdfHeaders('inline', $name, $this->buffer->getLength());
+				$this->httpHeaders->send('inline', $name, $this->buffer->getLength(), $this->exposeVersion);
 
 				$this->buffer->writeToOutput();
 
@@ -10754,11 +10753,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::DOWNLOAD:
 
-				if (headers_sent()) {
-					throw new \Mpdf\MpdfException('Data has already been sent to output, unable to output PDF file');
-				}
-
-				$this->sendPdfHeaders('attachment', $name, $this->buffer->getLength());
+				$this->httpHeaders->send('attachment', $name, $this->buffer->getLength(), $this->exposeVersion);
 
 				$this->buffer->writeToOutput();
 
@@ -10786,67 +10781,6 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 
 		$this->cache->clearOld();
-	}
-
-	/**
-	 * Sends the headers for a PDF shown in the browser or saved from it.
-	 *
-	 * No cache may store it, as it is often made for one user; Pragma and Expires tell HTTP/1.0 caches.
-	 * Content-Length is left out when the client accepts a compressed response, as it would then be wrong.
-	 *
-	 * @param string $disposition inline or attachment
-	 * @param string $name the file name
-	 * @param int $length the size of the document in bytes
-	 */
-	private function sendPdfHeaders($disposition, $name, $length)
-	{
-		$this->sendHeader('Content-Type: application/pdf');
-		$this->sendHeader('X-Content-Type-Options: nosniff');
-
-		if (empty($_SERVER['HTTP_ACCEPT_ENCODING'])) {
-			$this->sendHeader('Content-Length: ' . $length);
-		}
-
-		$this->sendHeader('Content-Disposition: ' . $disposition . '; ' . $this->contentDispositionFilename($name));
-		$this->sendHeader('Cache-Control: private, no-store, max-age=0');
-		$this->sendHeader('Pragma: no-cache');
-		$this->sendHeader('Expires: Sat, 26 Jul 1997 05:00:00 GMT');
-		$this->sendHeader('X-Generator: mPDF' . ($this->exposeVersion ? (' ' . static::VERSION) : ''));
-	}
-
-	/**
-	 * Gives the filename parameters of Content-Disposition, as RFC 6266 describes.
-	 *
-	 * filename keeps the name's bytes as before, so clients that ignore filename* see no change, except that
-	 * a double quote, backslash or control character, which would break the header, becomes an underscore.
-	 * When filename could not carry a UTF-8 name as it is, filename* follows it with the name percent-encoded.
-	 *
-	 * @param string $name
-	 *
-	 * @return string
-	 */
-	private function contentDispositionFilename($name)
-	{
-		$fallback = preg_replace('/[\x00-\x1F\x7F"\\\\]/', '_', $name);
-		$parameters = 'filename="' . $fallback . '"';
-
-		if (($fallback !== $name || preg_match('/[\x80-\xFF]/', $name)) && preg_match('//u', $name)) {
-			$parameters .= "; filename*=UTF-8''" . rawurlencode($name);
-		}
-
-		return $parameters;
-	}
-
-	/**
-	 * Sends one HTTP header, unless run from the command line, which has no response to send it in.
-	 *
-	 * @param string $header
-	 */
-	protected function sendHeader($header)
-	{
-		if (PHP_SAPI !== 'cli') {
-			header($header);
-		}
 	}
 
 	public function OutputBinaryData()
@@ -28583,7 +28517,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		switch ($dest) {
 			case Destination::INLINE:
 				if (isset($_SERVER['SERVER_NAME'])) {
-					$this->sendPdfHeaders('inline', $file_out, strlen($pdf));
+					$this->httpHeaders->send('inline', $file_out, strlen($pdf), $this->exposeVersion);
 				}
 
 				echo $pdf;
@@ -28612,7 +28546,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			case Destination::DOWNLOAD: // Download file
 			default:
-				$this->sendPdfHeaders('attachment', $file_out, strlen($pdf));
+				$this->httpHeaders->send('attachment', $file_out, strlen($pdf), $this->exposeVersion);
 
 				echo $pdf;
 

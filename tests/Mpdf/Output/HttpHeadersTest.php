@@ -1,37 +1,76 @@
 <?php
 
-namespace Mpdf;
+namespace Mpdf\Output;
 
-use Mpdf\Output\Destination;
+use Mpdf\Mpdf;
+use Mpdf\MpdfException;
 
 /**
  * The headers a PDF is sent to the browser with, from Output() and OverWrite().
  */
-class OutputHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
+class HttpHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 {
+
+	/**
+	 * @var string[]
+	 */
+	private $files = [];
+
+	/**
+	 * Deletes the source documents the tests wrote, and forgets the server name OverWrite() was given.
+	 */
+	protected function tear_down()
+	{
+		foreach ($this->files as $file) {
+			unlink($file);
+		}
+
+		$this->files = [];
+		unset($_SERVER['SERVER_NAME']);
+
+		parent::tear_down();
+	}
 
 	/**
 	 * Output() sends the same headers inline and as a download, and no cache may store either.
 	 *
-	 * It runs in its own process, as Output() refuses to send headers once PHPUnit has printed.
-	 *
 	 * @param string $destination
 	 * @param string $disposition
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 * @dataProvider destinationProvider
 	 */
 	public function testOutputKeepsThePdfOutOfEveryCache($destination, $disposition)
 	{
-		$mpdf = new HeaderRecordingMpdf();
+		$mpdf = new Mpdf(['mode' => 'c']);
+		$headers = $this->recordHeaders($mpdf);
 		$mpdf->WriteHTML('<p>Hello</p>');
 
 		ob_start();
 		$mpdf->Output('doc.pdf', $destination);
 		ob_end_clean();
 
-		$this->assertCacheHeaders($mpdf->sentHeaders, $disposition);
+		$this->assertCacheHeaders($headers->sentHeaders, $disposition);
+	}
+
+	/**
+	 * OverWrite() sends the same headers as Output().
+	 *
+	 * @param string $destination
+	 * @param string $disposition
+	 *
+	 * @dataProvider destinationProvider
+	 */
+	public function testOverWriteKeepsThePdfOutOfEveryCache($destination, $disposition)
+	{
+		$mpdf = new Mpdf(['mode' => 'c']);
+		$headers = $this->recordHeaders($mpdf);
+		$_SERVER['SERVER_NAME'] = 'localhost';
+
+		ob_start();
+		$mpdf->OverWrite($this->sourceFile(), ['Hello'], ['Howdy'], $destination, 'doc.pdf');
+		ob_end_clean();
+
+		$this->assertCacheHeaders($headers->sentHeaders, $disposition);
 	}
 
 	/**
@@ -48,33 +87,41 @@ class OutputHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * OverWrite() sends the same headers as Output().
-	 *
-	 * @param string $destination
-	 * @param string $disposition
-	 *
-	 * @dataProvider destinationProvider
+	 * Once output has begun no header can be sent, so none is tried and the PDF is not sent either.
 	 */
-	public function testOverWriteKeepsThePdfOutOfEveryCache($destination, $disposition)
+	public function testNothingIsSentOnceOutputHasBegun()
 	{
-		$source = new Mpdf(['mode' => 'c']);
-		$source->WriteHTML('<p>Hello</p>');
-		$file = tempnam(sys_get_temp_dir(), 'OutputHeaders');
-		file_put_contents($file, $source->Output('', Destination::STRING_RETURN));
-
-		$_SERVER['SERVER_NAME'] = 'localhost';
-		$mpdf = new HeaderRecordingMpdf(['mode' => 'c']);
+		$headers = new RecordingHttpHeaders();
+		$headers->outputBegun = true;
 
 		try {
-			ob_start();
-			$mpdf->OverWrite($file, ['Hello'], ['Howdy'], $destination, 'doc.pdf');
-			ob_end_clean();
-		} finally {
-			unset($_SERVER['SERVER_NAME']);
-			unlink($file);
+			$headers->send('attachment', 'doc.pdf', 100, true);
+			$this->fail('The headers were sent after output had begun');
+		} catch (MpdfException $e) {
+			$this->assertSame('Data has already been sent to output (test.php at line 1), unable to output PDF file', $e->getMessage());
 		}
 
-		$this->assertCacheHeaders($mpdf->sentHeaders, $disposition);
+		$this->assertSame([], $headers->sentHeaders);
+	}
+
+	/**
+	 * OverWrite() refuses too, as Output() always has, rather than send the PDF without its headers.
+	 */
+	public function testOverWriteSendsNothingOnceOutputHasBegun()
+	{
+		$mpdf = new Mpdf(['mode' => 'c']);
+		$this->recordHeaders($mpdf)->outputBegun = true;
+
+		ob_start();
+
+		try {
+			$mpdf->OverWrite($this->sourceFile(), ['Hello'], ['Howdy'], Destination::DOWNLOAD, 'doc.pdf');
+			$this->fail('The PDF was sent after output had begun');
+		} catch (MpdfException $e) {
+			$this->assertSame('', ob_get_contents());
+		} finally {
+			ob_end_clean();
+		}
 	}
 
 	/**
@@ -157,15 +204,47 @@ class OutputHeadersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	 */
 	private function headersFor($name)
 	{
-		$mpdf = new HeaderRecordingMpdf(['mode' => 'c']);
+		$headers = new RecordingHttpHeaders();
+		$headers->send('attachment', $name, 100, true);
 
-		$send = new \ReflectionMethod(Mpdf::class, 'sendPdfHeaders');
+		return $headers->sentHeaders;
+	}
+
+	/**
+	 * Writes a one line document for OverWrite() to read, to be deleted after the test.
+	 *
+	 * @return string the file it is in
+	 */
+	private function sourceFile()
+	{
+		$source = new Mpdf(['mode' => 'c']);
+		$source->WriteHTML('<p>Hello</p>');
+
+		$file = tempnam(sys_get_temp_dir(), 'HttpHeaders');
+		file_put_contents($file, $source->Output('', Destination::STRING_RETURN));
+		$this->files[] = $file;
+
+		return $file;
+	}
+
+	/**
+	 * Gives $mpdf headers that are recorded instead of sent.
+	 *
+	 * @param \Mpdf\Mpdf $mpdf
+	 *
+	 * @return \Mpdf\Output\RecordingHttpHeaders
+	 */
+	private function recordHeaders(Mpdf $mpdf)
+	{
+		$headers = new RecordingHttpHeaders();
+
+		$property = new \ReflectionProperty(Mpdf::class, 'httpHeaders');
 		if (PHP_VERSION_ID < 80100) {
-			$send->setAccessible(true);
+			$property->setAccessible(true);
 		}
-		$send->invoke($mpdf, 'attachment', $name, 100);
+		$property->setValue($mpdf, $headers);
 
-		return $mpdf->sentHeaders;
+		return $headers;
 	}
 
 }
