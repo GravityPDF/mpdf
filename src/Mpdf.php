@@ -26345,6 +26345,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->kwt_toc = [];
 			/* -- END TOC -- */
 
+			// Still marked, these would be moved with the next kept block that does move
+			foreach ($this->internallink as $key => $destination) {
+				if (is_array($destination) && isset($destination['kwt'])) {
+					unset($this->internallink[$key]['kwt']);
+				}
+			}
+
 			$this->pageoutput[$this->page] = []; // mPDF 6
 
 			return;
