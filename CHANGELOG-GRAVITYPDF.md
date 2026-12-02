@@ -199,6 +199,7 @@ Bugfixes
 * A table with no background left the next table painted twice. [#43]
 * `@page { size: A4 }`, or a `size` of two lengths with no `margin`, gave 63 pages with one character on each. A page-size name such as `A4`, `letter` or `A5 landscape` now sets the sheet, as a browser sets the paper, and the space around a page box given as two lengths is no longer counted twice. [mpdf/mpdf#1220] [#552] [#562]
 * `@page { size: landscape }`, or a page box wider than it is tall, left the first page portrait, and `size: portrait` left a landscape document landscape. The first page now turns. A page box and percentage margins are measured on the turned sheet, so `size: 250mm 150mm` on A4 is no longer cut to 210 mm wide. [#552] [#562]
+* An `@page` rule with a `size` of `0`, as in `size: 0mm`, stopped the document with a division by zero error, and a negative or percentage `size`, or a `sheet-size` of `0 0`, a negative length or an unknown name, gave a page with no room for content or stopped the document with an exception. Such a declaration is now ignored, as a browser ignores it, and the size given before it, or the default, is kept. [mpdf/mpdf#2101]
 * `page-break-before: auto` or `avoid` on a block inside another block closed the outer block and opened it again, so its border was drawn around each part. `page-break-after: auto` or `avoid` on a table started a new page. [#552] [#569]
 * `page-break-before` on a table was ignored. On a top-level table, `always`, `left` and `right` now start it on a new page, inside the blocks around it. [#552] [#622]
 * `page-break-before: always` and `page-break-after: always` on a table row were ignored; only `avoid` was read. A row of a top-level table now starts a new page, with the header and footer rows repeated. A break before the first body row, on a header or footer row, or in a nested table is left to the table around it. A `<tfoot>` written before the `<tbody>` moved the rows' break markers onto the wrong rows. [#552] [#591] [#690]
@@ -562,6 +563,7 @@ These changes do not change output.
 [mpdf/mpdf#2030]: https://github.com/mpdf/mpdf/issues/2030
 [mpdf/mpdf#2046]: https://github.com/mpdf/mpdf/issues/2046
 [mpdf/mpdf#2053]: https://github.com/mpdf/mpdf/issues/2053
+[mpdf/mpdf#2101]: https://github.com/mpdf/mpdf/issues/2101
 [mpdf/mpdf#2135]: https://github.com/mpdf/mpdf/issues/2135
 [mpdf/mpdf#2136]: https://github.com/mpdf/mpdf/issues/2136
 [mpdf/mpdf#2142]: https://github.com/mpdf/mpdf/issues/2142
