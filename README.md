@@ -29,7 +29,7 @@ upstream. [CHANGELOG.md](CHANGELOG.md) is kept identical to upstream's and lists
 Requirements
 ------------
 
-PHP 5.6 to 8.5, with the `mbstring`, `gd` and `json` extensions. `zlib` compresses output and embedded fonts,
+PHP 5.6 to 8.6, with the `mbstring`, `gd` and `json` extensions. `zlib` compresses output and embedded fonts,
 `bcmath` is needed for some barcode types, `xml` for SVG handling and charset conversion, and `imagick` for the
 snapshot tests.
 
