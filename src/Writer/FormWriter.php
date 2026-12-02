@@ -38,6 +38,9 @@ final class FormWriter
 			$this->writer->write('/Subtype /Form');
 			$this->writer->write('/Group ' . ($this->mpdf->n + 1) . ' 0 R');
 			$this->writer->write('/BBox [' . $info['x'] . ' ' . $info['y'] . ' ' . ($info['w'] + $info['x']) . ' ' . ($info['h'] + $info['y']) . ']');
+			// PDF/A-2 and later require a form to carry its own resources: the graphics states
+			// and fonts it names are in the dictionary the pages share
+			$this->writer->write('/Resources 2 0 R');
 
 			if ($this->mpdf->compress) {
 				$this->writer->write('/Filter /FlateDecode');
