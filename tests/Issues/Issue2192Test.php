@@ -86,26 +86,52 @@ class Issue2192Test extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	 */
 	public function testHexOutsideTheFirstSubsetIsLeftAlone()
 	{
-		$characters = [];
+		$codePoints = [];
 		$mpdf = $this->subsetFontMpdf();
 		$mpdf->WriteHTML('<p>x</p>');
 		$cw = $mpdf->fonts['freemono']['cw'];
-		for ($c = 0x100; count($characters) < 252; $c++) {
+		for ($c = 0x100; count($codePoints) < 252; $c++) {
 			if (ord($cw[2 * $c]) || ord($cw[2 * $c + 1])) {
-				$characters[] = html_entity_decode('&#' . $c . ';', ENT_QUOTES, 'UTF-8');
+				$codePoints[] = $c;
 			}
 		}
 
 		// The 128th character on fills the second subset from code 1, so these four take the codes of "{nb}" there
-		$lookalike = $characters[249] . $characters[236] . $characters[224] . $characters[251];
+		$lookalikes = [$codePoints[249], $codePoints[236], $codePoints[224], $codePoints[251]];
+		$characters = array_map(function ($c) {
+			return html_entity_decode('&#' . $c . ';', ENT_QUOTES, 'UTF-8');
+		}, $codePoints);
+		$lookalike = implode('', array_map(function ($c) {
+			return html_entity_decode('&#' . $c . ';', ENT_QUOTES, 'UTF-8');
+		}, $lookalikes));
 
 		$mpdf = $this->subsetFontMpdf();
 		$mpdf->WriteHTML('<p>' . implode('', $characters) . '</p><p>' . $lookalike . '</p><p><span style="font-family: chelvetica">&lt;7B6E627D&gt; {nb}</span></p>');
 
 		$page = $this->pages($mpdf->OutputBinaryData())[0];
 
-		$this->assertStringContainsString('/F2 11 Tf <7B6E627D>', $page);
+		$font = $mpdf->fonts['freemono'];
+		$this->assertSame([[1, 0x7B], [1, 0x6E], [1, 0x62], [1, 0x7D]], array_map(function ($c) use ($font) {
+			return $font['subsetCodes'][$c];
+		}, $lookalikes), 'The lookalike characters no longer take the codes of "{nb}" in the second subset');
+		$this->assertStringContainsString('/F' . $font['subsetfontids'][1] . ' 11 Tf <7B6E627D>', $page);
 		$this->assertStringContainsString('(<7B6E627D> 1)', $page);
+	}
+
+	/**
+	 * A page number character the font cannot draw is written as its missing glyph, as the text around it would be,
+	 * and is not added to the subset
+	 */
+	public function testPageNumberCharactersTheFontLacksAreDrawnAsTheMissingGlyph()
+	{
+		$mpdf = $this->subsetFontMpdf();
+		$mpdf->pagenumPrefix = '中';
+		$mpdf->WriteHTML('<p>Page {PAGENO}</p>');
+
+		$page = $this->pages($mpdf->OutputBinaryData())[0];
+
+		$this->assertStringContainsString('<50616765200031> Tj', $page);
+		$this->assertCount(128, $mpdf->fonts['freemono']['subsets'][0]);
 	}
 
 	/**

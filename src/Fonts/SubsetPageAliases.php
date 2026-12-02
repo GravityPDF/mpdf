@@ -198,6 +198,11 @@ class SubsetPageAliases
 	{
 		$codes = '';
 		foreach ($this->mpdf->UTF8StringToArray($text, false) as $c) {
+			// A character the font lacks is drawn as its missing glyph, as Mpdf::UTF8toSubset() draws it
+			if (!$this->mpdf->_charDefined($font['cw'], $c)) {
+				$c = 0;
+			}
+
 			// Checked before placing it, as placing a character once the first subset is full opens another
 			if (isset($font['subsetCodes'][$c]) ? $font['subsetCodes'][$c][0] !== 0 : count($font['subsets'][0]) >= 255) {
 				return null;
