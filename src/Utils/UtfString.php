@@ -49,21 +49,49 @@ class UtfString
 			return chr(($num >> 12) + 224) . chr((($num >> 6) & 63) + 128) . chr(($num & 63) + 128);
 		}
 
-		if ($num < 2097152) {
+		if ($num <= 0x10FFFF) {
 			return chr(($num >> 18) + 240) . chr((($num >> 12) & 63) + 128) . chr((($num >> 6) & 63) + 128) . chr(($num & 63) + 128);
 		}
 
 		return '?';
 	}
 
+	/**
+	 * @param string $hex
+	 * @param bool $lo
+	 *
+	 * @return string
+	 */
 	public static function codeHex2utf($hex, $lo = true)
 	{
-		$num = hexdec($hex);
+		$num = static::hexToCodePoint($hex);
+		if ($num === null) {
+			return '?';
+		}
 		if (($num < 128) && !$lo) {
 			return '&#x' . $hex . ';';
 		}
 
 		return static::code2utf($num, $lo);
+	}
+
+	/**
+	 * Reads a hexadecimal code point without handing hexdec() a number it would return as a float
+	 *
+	 * @param string $hex Hexadecimal digits
+	 *
+	 * @return int|null The code point, or null when it is past U+10FFFF
+	 */
+	public static function hexToCodePoint($hex)
+	{
+		$hex = ltrim($hex, '0');
+		if (strlen($hex) > 6) {
+			return null;
+		}
+
+		$num = (int) hexdec($hex);
+
+		return $num <= 0x10FFFF ? $num : null;
 	}
 
 }

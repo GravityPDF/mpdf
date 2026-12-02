@@ -82,6 +82,87 @@ class PageSizeTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * A size or sheet-size that is not a usable page size is ignored, as a browser ignores it, and the page keeps the
+	 * default sheet with the whole of it to lay the table out on
+	 *
+	 * @dataProvider providerInvalidSize
+	 *
+	 * @param string $css
+	 */
+	public function testInvalidSizeIsIgnored($css)
+	{
+		$mpdf = $this->render('@page { ' . $css . '; margin: 0 }', '<table><tr><td>Invoice</td></tr></table>');
+
+		$this->assertCount(1, $mpdf->pages);
+		$this->assertSame([210.0, 297.0], $this->sheet($mpdf, 1));
+		$this->assertSame([0.0, 0.0], $this->sideMargins($mpdf, 1));
+		$this->assertSame(210.0, round($mpdf->pgwidth, 1));
+	}
+
+	/**
+	 * Sizes with no width or height, negative or percentage lengths, and sheet sizes mPDF cannot use
+	 *
+	 * @return array
+	 */
+	public function providerInvalidSize()
+	{
+		return [
+			'zero' => ['size: 0'],
+			'zero millimetres' => ['size: 0mm'],
+			'negative' => ['size: -10mm'],
+			'zero width' => ['size: 0 297mm'],
+			'zero height' => ['size: 210mm 0'],
+			'negative width' => ['size: -1mm 100mm'],
+			'percentage' => ['size: 50%'],
+			'percentage height' => ['size: 100mm 50%'],
+			'three lengths' => ['size: 100mm 100mm 100mm'],
+			'page-size name with a length' => ['size: A4 0mm'],
+			'length with an orientation' => ['size: 0mm landscape'],
+			'unknown page-size name' => ['size: B99'],
+			'zero sheet' => ['sheet-size: 0 0'],
+			'zero sheet width' => ['sheet-size: 0 100mm'],
+			'negative sheet width' => ['sheet-size: -10mm 100mm'],
+			'sheet of one length' => ['sheet-size: 100mm'],
+			'unknown sheet name' => ['sheet-size: foo'],
+			'sheet name with an orientation' => ['sheet-size: A4 landscape'],
+		];
+	}
+
+	/**
+	 * An invalid size does not replace a valid one written before it, in the same rule or an earlier one
+	 *
+	 * @dataProvider providerInvalidSizeAfterValidSize
+	 *
+	 * @param string $css
+	 * @param float $width
+	 * @param float $height
+	 * @param float $sideMargin
+	 */
+	public function testInvalidSizeKeepsEarlierSize($css, $width, $height, $sideMargin)
+	{
+		$mpdf = $this->render($css, '<table><tr><td>Invoice</td></tr></table>');
+
+		$this->assertSame([$width, $height], $this->sheet($mpdf, 1));
+		$this->assertSame([$sideMargin, $sideMargin], $this->sideMargins($mpdf, 1));
+	}
+
+	/**
+	 * A valid size or sheet-size followed by an invalid one
+	 *
+	 * @return array
+	 */
+	public function providerInvalidSizeAfterValidSize()
+	{
+		return [
+			'page box, same rule' => ['@page { size: 100mm 150mm; size: 0mm; margin: 0 }', 210.0, 297.0, 55.0],
+			'page box, later rule' => ['@page { size: 100mm 150mm; margin: 0 } @page { size: 0 297mm }', 210.0, 297.0, 55.0],
+			'page-size name, same rule' => ['@page { size: A5; size: -5mm; margin: 0 }', 148.0, 210.0, 0.0],
+			'sheet, same rule' => ['@page { sheet-size: 148mm 210mm; sheet-size: 0 0; margin: 0 }', 148.0, 210.0, 0.0],
+			'sheet, later rule' => ['@page { sheet-size: A5-L; margin: 0 } @page { sheet-size: foo }', 210.0, 148.0, 0.0],
+		];
+	}
+
+	/**
 	 * A named page box with no margin of its own takes the default margins inside its own page box, not the outer
 	 * width of the plain rule's page box as well
 	 */

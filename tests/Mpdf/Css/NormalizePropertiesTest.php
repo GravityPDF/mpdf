@@ -779,6 +779,18 @@ class NormalizePropertiesTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * A size or sheet-size that is not a usable page size sets nothing
+	 */
+	public function testInvalidPageSizeSetsNothing()
+	{
+		$this->assertSame([], $this->normalizeProperties->normalize(['SIZE' => '0mm']));
+		$this->assertSame([], $this->normalizeProperties->normalize(['SIZE' => '0 297mm']));
+		$this->assertSame([], $this->normalizeProperties->normalize(['SIZE' => '-10mm']));
+		$this->assertSame([], $this->normalizeProperties->normalize(['SHEET-SIZE' => '0 0']));
+		$this->assertSame([], $this->normalizeProperties->normalize(['SHEET-SIZE' => 'foo']));
+	}
+
+	/**
 	 * @dataProvider declarationsProvider
 	 *
 	 * @param string $property
@@ -828,6 +840,15 @@ class NormalizePropertiesTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			'var() in a font list' => ['FONT-FAMILY', 'var(--font), sans-serif', false],
 			'an invalid colour in a shorthand' => ['BORDER', '1px solid bogus', true],
 			'a function name in a url()' => ['BACKGROUND-IMAGE', 'url(images/var(1).png)', true],
+			'a page size' => ['SIZE', '100mm 150mm', true],
+			'a page-size name' => ['SIZE', 'A5 landscape', true],
+			'a zero page size' => ['SIZE', '0mm', false],
+			'a negative page height' => ['SIZE', '100mm -1mm', false],
+			'a percentage page size' => ['SIZE', '50%', false],
+			'an unknown page-size name' => ['SIZE', 'B99', false],
+			'a sheet size' => ['SHEET-SIZE', 'A4-L', true],
+			'a zero sheet size' => ['SHEET-SIZE', '0 0', false],
+			'an unknown sheet size' => ['SHEET-SIZE', 'foo', false],
 			'a function name in a string' => ['FONT-FAMILY', '"calc(x)", serif', true],
 			'a function whose name ends in one of them' => ['GRID-TEMPLATE-COLUMNS', 'minmax(10mm, 1fr)', true],
 			'a property with no checks' => ['TEXT-ALIGN', 'center', true],
