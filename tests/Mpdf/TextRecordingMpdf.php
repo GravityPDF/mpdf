@@ -24,6 +24,15 @@ class TextRecordingMpdf extends Mpdf
 	/** The operator that sets the text colour of each line drawn, by the same index as the text. */
 	public $drawnColours = [];
 
+	/** The page of each line drawn, its left and right edges and its top, by the same index as the text. */
+	public $drawnBoxes = [];
+
+	/** The top of each line drawn, by the same index as the text. */
+	public $drawnY = [];
+
+	/** The font style of each line drawn, B, I, BI or none, by the same index as the text. */
+	public $drawnFontStyles = [];
+
 	/**
 	 * Records the text of a line before drawing it
 	 *
@@ -36,6 +45,9 @@ class TextRecordingMpdf extends Mpdf
 			$this->drawnFontFamily[] = $this->FontFamily;
 			$this->drawnFontSize[] = $this->FontSizePt;
 			$this->drawnColours[] = $this->TextColor;
+			$this->drawnBoxes[] = [$this->page, $this->x, $this->x + $w, $this->y];
+			$this->drawnY[] = $this->y;
+			$this->drawnFontStyles[] = $this->FontStyle;
 		}
 
 		return parent::Cell($w, $h, $txt, $border, $ln, $align, $fill, $link, $currentx, $lcpaddingL, $lcpaddingR, $valign, $spanfill, $exactWidth, $OTLdata, $textvar, $lineBox);
