@@ -42,22 +42,22 @@ class SubsetPageAliases
 	 */
 	public function replace($content, array $aliases)
 	{
+		// Only the pages that select a SIP or SMP font's first subset can hold an alias in one
 		$fontKeys = [];
 		foreach ($this->mpdf->fonts as $key => $font) {
-			if (!empty($font['sip']) || !empty($font['smp'])) {
+			if ((!empty($font['sip']) || !empty($font['smp'])) && strpos($content, '/F' . $font['subsetfontids'][0] . ' ') !== false) {
 				$fontKeys[$font['subsetfontids'][0]] = $key;
 			}
 		}
 
+		// An empty alias, as AliasNbPages('') sets, would match everywhere
 		unset($aliases['']);
 
 		// However spacing splits an alias, its first character is written as that character's hex, so a page without
 		// it holds no alias
-		$firstHex = [];
-		foreach (array_keys($aliases) as $alias) {
-			$firstHex[] = strtoupper(bin2hex(substr($alias, 0, 1)));
-		}
-		$firstHex = array_unique($firstHex);
+		$firstHex = array_unique(array_map(function ($alias) {
+			return strtoupper(bin2hex(substr($alias, 0, 1)));
+		}, array_keys($aliases)));
 
 		if (!$fontKeys || !$this->containsAny($content, $firstHex)) {
 			return $content;
@@ -133,34 +133,24 @@ class SubsetPageAliases
 			}
 		}
 
-		$replaced = false;
-		$from = 0;
-		while (true) {
-			$characters = array_filter($items, 'is_string');
-			$positions = array_keys($characters);
-			$text = implode('', $characters);
+		$characters = array_filter($items, 'is_string');
+		$positions = array_keys($characters);
+		$pattern = '/' . implode('|', array_map(function ($alias) {
+			return preg_quote((string) $alias, '/');
+		}, array_keys($aliases))) . '/';
+		preg_match_all($pattern, implode('', $characters), $matches, PREG_OFFSET_CAPTURE);
 
-			$found = null;
-			foreach ($aliases as $alias => $number) {
-				$at = strpos($text, (string) $alias, $from);
-				if ($at !== false && ($found === null || $at < $found[0])) {
-					$found = [$at, (string) $alias, (string) $number];
-				}
-			}
-
-			if ($found === null) {
-				break;
-			}
-
-			list($at, $alias, $number) = $found;
-			$length = strlen($alias);
-			$codes = $this->firstSubsetCodes($font, $number);
-
+		// Worked out first to last, so the number's characters take their codes in reading order, and spliced last to
+		// first, so the positions of the earlier aliases still hold
+		$splices = [];
+		foreach ($matches[0] as $match) {
+			list($alias, $at) = $match;
+			$codes = $this->firstSubsetCodes($font, (string) $aliases[$alias]);
 			if ($codes === null) {
-				$from = $at + $length;
 				continue;
 			}
 
+			$length = strlen($alias);
 			$first = $positions[$at];
 			$last = $positions[$at + $length - 1];
 			$gap = [];
@@ -177,13 +167,15 @@ class SubsetPageAliases
 				$replacement[] = $codes[$i];
 			}
 
-			array_splice($items, $first, $last - $first + 1, $replacement);
-			$replaced = true;
-			$from = $at + strlen($codes);
+			$splices[] = [$first, $last - $first + 1, $replacement];
 		}
 
-		if (!$replaced) {
+		if (!$splices) {
 			return $run;
+		}
+
+		foreach (array_reverse($splices) as $splice) {
+			array_splice($items, $splice[0], $splice[1], $splice[2]);
 		}
 
 		$run = '<';
@@ -206,14 +198,12 @@ class SubsetPageAliases
 	{
 		$codes = '';
 		foreach ($this->mpdf->UTF8StringToArray($text, false) as $c) {
-			if (!isset($font['subsetCodes'][$c]) && count($font['subsets'][0]) >= 255) {
+			// Checked before placing it, as placing a character once the first subset is full opens another
+			if (isset($font['subsetCodes'][$c]) ? $font['subsetCodes'][$c][0] !== 0 : count($font['subsets'][0]) >= 255) {
 				return null;
 			}
 
-			list($subset, $code) = $this->mpdf->subsetPosition($font, $c);
-			if ($subset !== 0) {
-				return null;
-			}
+			list(, $code) = $this->mpdf->subsetPosition($font, $c);
 
 			$codes .= chr($code);
 		}
