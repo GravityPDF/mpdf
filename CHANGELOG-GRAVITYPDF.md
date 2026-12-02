@@ -86,6 +86,7 @@ Read this section before upgrading from upstream mPDF. Each entry says what chan
   * A paragraph's `text-indent` does not move a block-level image on its first line, as the image is not part of a line of text; before, the image was shifted by the indent, and one as wide as the line ran past the page area. An image too wide for the room beside a float is narrowed in proportion, its margins kept; mPDF took the margins out of its width only, so it was drawn too tall. As mPDF narrows any image to fit, a block-level image wider than its line is narrowed rather than overflowing as in a browser. [#703]
 * **A stream wrapper is checked for every asset fetcher, not only `AssetFetcher`.** A fetcher from the container, or a subclass of `AssetFetcher` that replaced `fetchDataFromPath()`, could be handed `phar://` and other stream wrappers from the document's HTML and CSS. mPDF now refuses them before the call, as `AssetFetcher` does. A scheme not registered with PHP still reaches the fetcher. If yours serves a registered wrapper such as `s3://`, add it to `whitelistStreamWrappers`. `phar` cannot be allowed. [#864]
 * **Invalid UTF-8 in HTML or text no longer stops the document.** The bad bytes are logged and replaced, with `?` unless `mb_substitute_character()` says otherwise, and the document carries on. Set `'debug' => true` to throw `MpdfException` instead. Text means what is passed to calls such as `WriteText()`, `WriteCell()`, `MultiCell()` and `Bookmark()`, and SVG text. [#873]
+* **Index entries keep only the inline formatting tags `b`, `strong`, `i`, `em`, `u`, `sup`, `sub` and `small`, and the line break `br`, without their attributes.** Any other tag in an entry, such as `<span style="...">` or `<a href="...">`, now prints as text, and so does any markup that is not a whole tag. This applies to `<indexentry content="...">`, its `xref`, and `IndexEntry()`. A formatting tag left open is closed at the end of its entry. To style the index, write CSS for `div.mpdf_index_entry`, `div.mpdf_index_letter`, `div.mpdf_index_main` and `a.mpdf_index_link`. [#887]
 
 New features
 ------------
@@ -1080,3 +1081,4 @@ These changes do not change output.
 [#872]: https://github.com/GravityPDF/mpdf/issues/872
 [#873]: https://github.com/GravityPDF/mpdf/pull/873
 [#881]: https://github.com/GravityPDF/mpdf/issues/881
+[#887]: https://github.com/GravityPDF/mpdf/pull/887

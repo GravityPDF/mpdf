@@ -240,7 +240,7 @@ class AngleBracketInAttributeTest extends \Yoast\PHPUnitPolyfills\TestCases\Test
 	 */
 	public function testAnIndexEntryIsSplitAtTheColonInItsText(array $config)
 	{
-		$mpdf = $this->drawDocument('<p>x<indexentry content="&lt;span title=&quot;ratio &gt; 1:2&quot;&gt;Mammals&lt;/span&gt;:Elephants" /></p>'
+		$mpdf = $this->drawDocument('<p>x<indexentry content="&lt;b title=&quot;ratio &gt; 1:2&quot;&gt;Mammals&lt;/b&gt;:Elephants" /></p>'
 			. '<indexinsert usedivletters="off" />', $config);
 
 		$drawn = array_map(function ($text) {
