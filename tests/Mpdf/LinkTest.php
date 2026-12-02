@@ -11,6 +11,8 @@ namespace Mpdf;
 class LinkTest extends BaseMpdfTest
 {
 
+	use PageStreams;
+
 	/**
 	 * The PDF default border is 1pt, so a link dictionary without /Border gets a box drawn around it by viewers that
 	 * honour the default (poppler does; Ghostscript and Chrome do not).
@@ -80,6 +82,49 @@ class LinkTest extends BaseMpdfTest
 
 		$this->assertStringContainsString('/Dest', $output);
 		$this->assertStringNotContainsString('/URI', $output);
+	}
+
+	/**
+	 * Images and meters inside a link resolve its href when their tag opens, not with the text runs in printbuffer().
+	 *
+	 * @dataProvider objectProvider
+	 */
+	public function testAnObjectInsideADotlessLinkIsWrittenAsAUri($object)
+	{
+		$this->mpdf->WriteHTML(sprintf('<p><a href="tel:+441234567890">%s</a></p>', $object));
+
+		$output = $this->mpdf->Output(null, 'S');
+
+		$this->assertStringContainsString('/URI (tel:+441234567890)', $output);
+		$this->assertStringNotContainsString('/Dest', $output);
+	}
+
+	/**
+	 * @dataProvider objectProvider
+	 */
+	public function testAnObjectInsideAnAnchorLinkStillNamesADestination($object)
+	{
+		$this->mpdf->WriteHTML(sprintf('<p><a href="#target">%s</a></p>', $object));
+		$this->mpdf->AddPage();
+		$this->mpdf->WriteHTML('<p><a name="target"></a>here</p>');
+
+		$output = $this->mpdf->Output(null, 'S');
+
+		$this->assertStringContainsString('/Dest [' . $this->pageObjects($output)[1] . ' 0 R', $output);
+		$this->assertStringNotContainsString('/URI', $output);
+	}
+
+	/**
+	 * One of each object tag whose link is drawn.
+	 *
+	 * @return array
+	 */
+	public function objectProvider()
+	{
+		return [
+			'image' => ['<img src="' . $this->pngImage() . '" width="20" />'],
+			'meter' => ['<meter value="0.5"></meter>'],
+		];
 	}
 
 	public function testAHashHrefStillNamesADestination()

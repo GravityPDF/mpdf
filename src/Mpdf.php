@@ -4552,6 +4552,29 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		return strpos($href, '.') === false;
 	}
 
+	/**
+	 * The link target for an href: a new internal link when it names an anchor in this document, otherwise the href.
+	 *
+	 * @param string $href
+	 *
+	 * @return int|string
+	 */
+	public function linkTarget($href)
+	{
+		if (!$this->isNamedAnchorReference($href)) {
+			return $href;
+		}
+
+		// Every reference gets its own link, so a repeated name is keyed with extra leading "#"s
+		while (array_key_exists($href, $this->internallink)) {
+			$href = '#' . $href;
+		}
+
+		$this->internallink[$href] = $this->AddLink();
+
+		return $this->internallink[$href];
+	}
+
 	function AddLink()
 	{
 		// Create a new internal link
@@ -16475,15 +16498,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->ReqFontStyle = $vetor[12];
 			}
 			if (isset($vetor[1]) and $vetor[1] != '') { // LINK
-				if ($this->isNamedAnchorReference($vetor[1])) {
-					// Repeated reference to same anchor?
-					while (array_key_exists($vetor[1], $this->internallink)) {
-						$vetor[1] = "#" . $vetor[1];
-					}
-					$this->internallink[$vetor[1]] = $this->AddLink();
-					$vetor[1] = $this->internallink[$vetor[1]];
-				}
-				$this->HREF = $vetor[1];     // HREF link style set here ******
+				$this->HREF = $this->linkTarget($vetor[1]);     // HREF link style set here ******
 			}
 
 			// SPECIAL CONTENT - IMAGES & FORM OBJECTS
