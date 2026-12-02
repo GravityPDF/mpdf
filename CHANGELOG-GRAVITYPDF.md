@@ -94,6 +94,8 @@ Read this section before upgrading from upstream mPDF. Each entry says what chan
 New features
 ------------
 
+* **PHP 8.6.** mPDF installs on PHP 8.6, and CI tests it there on Linux and Windows. [mpdf/mpdf#2231]
+
 ### PDF standards
 
 * **PDF/X-4 (ISO 15930-7).** Unlike PDF/X-1a, it keeps transparency, layers, `rgba()` colours and PNG alpha. [#324]
@@ -306,6 +308,7 @@ Bugfixes
 * An image, barcode, form input, `<dottab>`, `<hr>`, `<meter>` or `<textcircle>` straight after a U+FEFF that left no text was not drawn, with no error. A PHP template saved as UTF-8 with a byte order mark and rendered after a `<style>` block hits this. A `<br>` in the same place was lost too, so the next text sat a line too high. [#870]
 * A document or text starting with a byte order mark threw "HTML contains invalid UTF-8 character(s)" on newer versions of PHP (seen on 8.2 to 8.5, not 7.4). The mark is valid UTF-8 and is dropped. U+FEFF elsewhere in the text of a core font, or of a direct call such as `WriteCell()` or `MultiCell()`, no longer draws a question mark or a missing glyph either. `Write()` and `Cell()` do not validate their text and still draw it. [#870]
 * `WriteHTML()` never returned for HTML ending in a cut-off UTF-8 sequence, such as `<p>\xE2`, or holding a lead byte above `\xF4` at its end. With an error handler that returns true, most other invalid UTF-8 hung as well. All invalid UTF-8 now logs the bad bytes, replaces them and carries on, or with `debug` on throws `MpdfException` with `Invalid input characters. Did you set $mpdf->charset_in properly?`. The message `HTML contains invalid UTF-8 character(s). See log for further details` is gone. [#873]
+* A `list-style-type: U+` marker past `U+10FFFF`, such as `U+FFFFFFFFFFFFFFFFFF`, was drawn as `?` rather than the dash a missing glyph gets, with notices and warnings on PHP 8.6. A character reference past `U+10FFFF`, such as `&#x110000;`, dropped the paragraph holding it. Both now read as no character: the marker is a dash and the reference a `?`. [mpdf/mpdf#2231]
 
 ### Images and SVG
 
@@ -517,7 +520,7 @@ These changes do not change output.
   * CI runs on the `gravitypdf` branch, caches Composer downloads and uses current action versions.
   * It checks PDF/A and PDF/X-4 output with veraPDF, and tests e-invoices against the XML packages `composer.json` suggests.
   * The test suite runs under a 512M memory limit.
-  * Pull requests run 5 of the 24 PHP and OS test jobs unless labelled `full-ci`, leaving out PHP 5.6 on Windows, the slowest. Pushes to `gravitypdf`, a nightly run and a manual run get all 24. A newer push to a pull request cancels the run it replaces.
+  * Pull requests run 5 of the 26 PHP and OS test jobs unless labelled `full-ci`, leaving out PHP 5.6 on Windows, the slowest. Pushes to `gravitypdf`, a nightly run and a manual run get all 26. A newer push to a pull request cancels the run it replaces.
   * Every workflow, code coverage included, also runs nightly on `gravitypdf` and can be run by hand.
   * The Windows test jobs no longer spend minutes on HTTP requests to localhost. A test left `$_SERVER['HTTP_HOST']` set, so every later test fetched each missing stylesheet or image from `http://localhost`, and on Windows each refused connection takes about two seconds. [#674]
   * The coding standard and PHPStan run as one Lint workflow. The e-invoice and PDF/X-4 checks run on a pull request only when it changes the code they cover.
@@ -568,6 +571,7 @@ These changes do not change output.
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214
+[mpdf/mpdf#2231]: https://github.com/mpdf/mpdf/pull/2231
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3

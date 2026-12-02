@@ -326,8 +326,9 @@ abstract class BlockTag extends Tag
 					default:
 						if (preg_match('/U\+([a-fA-F0-9]+)/i', $currentListType, $m)) {
 							$blt = '-';
-							if ($this->mpdf->_charDefined($this->mpdf->CurrentFont['cw'], hexdec($m[1]))) {
-								$blt = UtfString::codeHex2utf($m[1]);
+							$code = UtfString::hexToCodePoint($m[1]);
+							if ($code !== null && $this->mpdf->_charDefined($this->mpdf->CurrentFont['cw'], $code)) {
+								$blt = UtfString::code2utf($code);
 							}
 							if (preg_match('/rgb\(.*?\)/', $currentListType, $cm)) {
 								$list_item_color = $this->colorConverter->convert($cm[0], $this->mpdf->PDFAXwarnings);
