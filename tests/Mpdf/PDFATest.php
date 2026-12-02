@@ -57,6 +57,38 @@ class PDFATest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$this->assertStringContainsString('/Version /1.7', $output);
 	}
 
+	/**
+	 * An SVG's form XObject names the shared resource dictionary, which PDF/A-2 and PDF/A-3 require
+	 *
+	 * @dataProvider pdfaVersionProvider
+	 *
+	 * @param string $version
+	 */
+	public function testSvgFormXObjectHasExplicitResources($version)
+	{
+		$this->mpdf->PDFAversion = $version;
+		$this->mpdf->WriteHTML('<svg width="10" height="10" xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#000000" fill-opacity="0.5"/></svg>');
+
+		$output = $this->mpdf->Output(null, 'S');
+
+		$this->assertSame(1, preg_match('~<</Type /XObject\s+/Subtype /Form\s+(.*?)>>\s*stream~s', $output, $form));
+		$this->assertStringContainsString('/Resources 2 0 R', $form[1]);
+		$this->assertMatchesRegularExpression('~\n2 0 obj\s*<</ProcSet~', $output);
+	}
+
+	/**
+	 * PDF/A versions that require a form XObject to carry its resources
+	 *
+	 * @return array
+	 */
+	public function pdfaVersionProvider()
+	{
+		return [
+			'PDF/A-2b' => ['2-B'],
+			'PDF/A-3b' => ['3-B'],
+		];
+	}
+
 	public function testPDFA_Version_Fail()
 	{
 		$this->mpdf->PDFAversion = '11';
