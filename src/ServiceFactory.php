@@ -21,6 +21,7 @@ use Mpdf\File\StreamWrapperChecker;
 use Mpdf\Fonts\FontCache;
 use Mpdf\Fonts\FontFileFinder;
 use Mpdf\Fonts\FontSubstitution;
+use Mpdf\Fonts\SubsetPageAliases;
 use Mpdf\Http\CurlHttpClient;
 use Mpdf\Http\SocketHttpClient;
 use Mpdf\Image\ImageProcessor;
@@ -83,6 +84,7 @@ class ServiceFactory
 		$fontCache = new FontCache(new Cache($cacheBasePath . '/ttfontdata', $config['cacheCleanupInterval']));
 
 		$fontSubstitution = new FontSubstitution($mpdf, $fontCache, $logger);
+		$subsetPageAliases = new SubsetPageAliases($mpdf);
 
 		$fontFileFinder = $this->container && $this->container->has('fontFileFinder')
 			? $this->container->get('fontFileFinder')
@@ -159,6 +161,8 @@ class ServiceFactory
 			$logger
 		);
 
+		$linkResolver = new LinkResolver($mpdf);
+
 		$tag = new Tag(
 			$mpdf,
 			$cache,
@@ -169,7 +173,8 @@ class ServiceFactory
 			$sizeConverter,
 			$colorConverter,
 			$imageProcessor,
-			$languageToFont
+			$languageToFont,
+			$linkResolver
 		);
 
 		$fontWriter = new FontWriter($mpdf, $writer, $fontCache, $fontDescriptor, $logger);
@@ -208,6 +213,7 @@ class ServiceFactory
 			'fontCache' => $fontCache,
 			'fontFileFinder' => $fontFileFinder,
 			'fontSubstitution' => $fontSubstitution,
+			'subsetPageAliases' => $subsetPageAliases,
 			'form' => $form,
 			'gradient' => $gradient,
 			'roundedBox' => $roundedBox,
@@ -241,6 +247,7 @@ class ServiceFactory
 			'resourceWriter' => $resourceWriter,
 			'crossReferenceWriter' => $crossReferenceWriter,
 			'httpHeaders' => new HttpHeaders(),
+			'linkResolver' => $linkResolver,
 		];
 	}
 
@@ -255,6 +262,7 @@ class ServiceFactory
 			'fontCache',
 			'fontFileFinder',
 			'fontSubstitution',
+			'subsetPageAliases',
 			'form',
 			'gradient',
 			'roundedBox',
@@ -286,6 +294,7 @@ class ServiceFactory
 			'resourceWriter',
 			'crossReferenceWriter',
 			'httpHeaders',
+			'linkResolver',
 		];
 	}
 

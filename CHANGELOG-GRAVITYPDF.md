@@ -359,6 +359,7 @@ Bugfixes
 
 * A link was treated as external only if its address had a dot, so a link to `http://localhost/` was not. Links are now classed by their scheme. [#8]
 * With `use_kwt`, a link to a named anchor or table of contents entry in a `keep-with-table` block pointed at the wrong page once a later `keep-with-table` block moved its table to the next page: the earlier destination moved with it. [mpdf/mpdf#2233]
+* An image or `<meter>` inside a link to an address without a dot, such as `tel:0123456789` or `http://localhost/`, went to the top of page 1 instead of opening it: the scheme check above covered only the link's text. The check now also knows `ftp:` and `ftps:`, so a link to `ftp://localhost/` opens it. [mpdf/mpdf#2115]
 * Internal links had no usable `/Border` entry, so poppler-based viewers such as Evince and Okular drew a box around each one. [#68] [#69]
 * Annotations in an HTML header or footer were lost. They are now written on each page the header or footer is drawn on. [#410] [#418]
 * With `forcePortraitHeaders`, a link in a rotated header or footer sat about 110mm away from its text. [#428]
@@ -435,6 +436,7 @@ Bugfixes
 * Core-font text is held in Windows-1252 but was decoded as UTF-8 when given bidi data, which dropped some bytes such as a lone `0xA0`. [#383]
 * debugfont mode read the wrong byte offsets in `hhea`, `post` and `maxp`. [mpdf/mpdf#2053] [#23]
 * Sun-ExtA and Sun-ExtB could not be loaded as web fonts: Chromium and Firefox rejected both for their malformed vertical metrics. `vhea`, `vmtx`, `VORG` and Sun-ExtB's stale `DSIG` are removed, as are the substitutions in Sun-ExtA's GSUB that name glyphs it does not have. PDFs using them look the same. [#881]
+* `{PAGENO}`, `{nbpg}` and `{nb}` in body text set in a SIP or SMP font, such as FreeMono or Sun-ExtB, were printed as written instead of as page numbers. They are now replaced in that text too, including where letter spacing or justification draws each character on its own. [mpdf/mpdf#2192]
 
 ### Text shaping: general
 
@@ -567,12 +569,14 @@ These changes do not change output.
 [mpdf/mpdf#2046]: https://github.com/mpdf/mpdf/issues/2046
 [mpdf/mpdf#2053]: https://github.com/mpdf/mpdf/issues/2053
 [mpdf/mpdf#2101]: https://github.com/mpdf/mpdf/issues/2101
+[mpdf/mpdf#2115]: https://github.com/mpdf/mpdf/issues/2115
 [mpdf/mpdf#2135]: https://github.com/mpdf/mpdf/issues/2135
 [mpdf/mpdf#2136]: https://github.com/mpdf/mpdf/issues/2136
 [mpdf/mpdf#2142]: https://github.com/mpdf/mpdf/issues/2142
 [mpdf/mpdf#2154]: https://github.com/mpdf/mpdf/issues/2154
 [mpdf/mpdf#2161]: https://github.com/mpdf/mpdf/issues/2161
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
+[mpdf/mpdf#2192]: https://github.com/mpdf/mpdf/issues/2192
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214

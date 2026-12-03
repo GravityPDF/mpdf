@@ -1028,6 +1028,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	private $fontSubstitution;
 
 	/**
+	 * @var \Mpdf\Fonts\SubsetPageAliases
+	 */
+	private $subsetPageAliases;
+
+	/**
 	 * @var \Mpdf\Fonts\FontFileFinder
 	 */
 	private $fontFileFinder;
@@ -1184,6 +1189,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	 * @var \Mpdf\Output\HttpHeaders
 	 */
 	private $httpHeaders;
+
+	/**
+	 * @var \Mpdf\LinkResolver
+	 */
+	private $linkResolver;
 
 	/**
 	 * @var string[]
@@ -5250,34 +5260,6 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 	}
 
-	/**
-	 * Whether an href names a destination in this document (written as /Dest) rather than a target
-	 * outside it (/URI).
-	 *
-	 * Known schemes are checked first. The dot fallback below is only a guess, and it misreads any
-	 * dotless URL — http://localhost/entry, mailto:admin@localhost, tel: — as an anchor matching nothing.
-	 *
-	 * @param string $href
-	 *
-	 * @return bool
-	 */
-	private function isNamedAnchorReference($href)
-	{
-		if (strpos($href, '@') === 0) {
-			return false; // "@3", an explicit page number
-		}
-
-		if (stripos($href, 'http://') === 0 || stripos($href, 'https://') === 0) {
-			return false;
-		}
-
-		if (stripos($href, 'mailto:') === 0 || stripos($href, 'tel:') === 0 || stripos($href, 'sms:') === 0) {
-			return false;
-		}
-
-		return strpos($href, '.') === false;
-	}
-
 	function AddLink()
 	{
 		// Create a new internal link
@@ -6524,7 +6506,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			// Prepare Text and Select Font ID
 			if ($sipset) {
-				$position = $this->subsetPosition($c);
+				$position = $this->subsetPosition($this->CurrentFont, $c);
 				if ($position !== null) {
 					list($j, $code) = $position;
 					if ($this->CurrentFont['subsetfontids'][$j] != $last_fontid) {
@@ -6601,7 +6583,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 				// Prepare Text and Select Font ID
 				if ($sipset) {
-					$position = $this->subsetPosition($c);
+					$position = $this->subsetPosition($this->CurrentFont, $c);
 					if ($position !== null) {
 						list($j, $code) = $position;
 						if ($this->CurrentFont['subsetfontids'][$j] != $last_fontid) {
@@ -11017,6 +10999,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			// Customization for https://github.com/mpdf/mpdf/issues/172
 			// Replace of page number aliases and date format
 			$this->pages[$n] = $this->aliasReplace($this->pages[$n], $pnstr, $pntstr, $nb);
+			$this->pages[$n] = $this->subsetPageAliases->replace($this->pages[$n], ['{PAGENO}' => $pnstr, $this->aliasNbPgGp => $pntstr, $this->aliasNbPg => $nb]);
 		}
 
 		$this->page = $nb;
@@ -12004,7 +11987,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			if (!$this->_charDefined($this->CurrentFont['cw'], $c)) {
 				$c = 0;
 			} // mPDF 6
-			$position = $this->subsetPosition($c);
+			$position = $this->subsetPosition($this->CurrentFont, $c);
 			if ($position !== null) {
 				list($i, $code) = $position;
 				if ($this->CurrentFont['subsetfontids'][$i] != $last_fid) {
@@ -12022,7 +12005,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	}
 
 	/**
-	 * Which subset font of the current SIP or SMP font draws a character, and its code in that font.
+	 * Which subset font of a SIP or SMP font draws a character, and its code in that font.
 	 *
 	 * A character not yet in a subset is appended to the first subset with room, and a subset is
 	 * opened once the last one is full. Held both ways, 'subsets' as each subset's characters by code
@@ -12030,14 +12013,15 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	 * one lookup rather than a search of every subset. Both live on the font, so whatever puts the
 	 * fonts back after a measuring pass puts the two back together.
 	 *
+	 * @param array $font The SIP or SMP font
 	 * @param int $c The character, as a code point
 	 *
 	 * @return int[]|null [subset, code], or null where all 99 subsets are full
+	 *
+	 * @internal Public for Fonts\SubsetPageAliases
 	 */
-	private function subsetPosition($c)
+	public function subsetPosition(array &$font, $c)
 	{
-		$font = &$this->CurrentFont;
-
 		if (isset($font['subsetCodes'][$c])) {
 			return $font['subsetCodes'][$c];
 		}
@@ -17340,15 +17324,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->ReqFontStyle = $vetor[12];
 			}
 			if (isset($vetor[1]) and $vetor[1] != '') { // LINK
-				if ($this->isNamedAnchorReference($vetor[1])) {
-					// Repeated reference to same anchor?
-					while (array_key_exists($vetor[1], $this->internallink)) {
-						$vetor[1] = "#" . $vetor[1];
-					}
-					$this->internallink[$vetor[1]] = $this->AddLink();
-					$vetor[1] = $this->internallink[$vetor[1]];
-				}
-				$this->HREF = $vetor[1];     // HREF link style set here ******
+				$this->HREF = $this->linkResolver->resolve($vetor[1]);
 			}
 
 			// SPECIAL CONTENT - IMAGES & FORM OBJECTS
