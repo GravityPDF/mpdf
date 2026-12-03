@@ -29,7 +29,7 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$mpdf->debug = false;
 		$mpdf->usingCoreFont = false;
 
-		$mpdf->SHYlanguages = ['en', 'de'];
+		$mpdf->SHYlanguages = ['en', 'de', 'es', 'fr', 'it', 'pl', 'ru', 'sv'];
 		$mpdf->SHYlang = 'en';
 		$mpdf->SHYleftmin = 2;
 		$mpdf->SHYrightmin = 2;
@@ -75,8 +75,53 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * SHYcharmin is the shortest word hyphenated, not the shortest pattern looked up, so raising it leaves longer
+	 * words hyphenated at the same points
+	 *
+	 * @dataProvider minimumWordLengthProvider
+	 *
+	 * @param string $lang
+	 * @param string $input
+	 * @param int $ptr
+	 * @param int $output
+	 */
+	public function testMinimumWordLengthDoesNotLimitPatternLength($lang, $input, $ptr, $output)
+	{
+		$this->mpdf->SHYlang = $lang;
+		$this->mpdf->SHYcharmin = 5;
+
+		$this->assertSame($output, $this->hyphenator->hyphenateWord($input, $ptr));
+	}
+
+	/**
+	 * Words, how many of their characters fit on the line, and the point they break at with SHYcharmin 5
+	 *
+	 * @return array
+	 */
+	public function minimumWordLengthProvider()
+	{
+		return [
+			'an-i-ma-tion' => ['en', 'animation', 5, 5],
+			'hy-phen-ation' => ['en', 'hyphenation', 4, 2],
+			'dis-establish-ment-arian-ism' => ['en', 'disestablishmentarianism', 50, 21],
+			'shorter than SHYcharmin' => ['de', 'eine', 3, -1],
+			'trailing comma not counted' => ['en', 'anim,', 4, -1],
+			'trailing full stop not counted' => ['en', 'anim.', 4, -1],
+			'several trailing marks not counted' => ['en', 'anim.,', 5, -1],
+		];
+	}
+
+	/**
+	 * The hyphenation point counts every quotation mark opening a word
+	 */
+	public function testSeveralOpeningQuotationMarks()
+	{
+		$this->assertSame(7, $this->hyphenator->hyphenateWord('"\'animation', 50));
+	}
+
+	/**
 	 * Every point a word may be hyphenated at: patterns holding letters such as ü put their values between the right
-	 * letters, and where patterns overlap the highest value decides
+	 * letters, where patterns overlap the highest value decides, and single-letter patterns such as Italian 1b count
 	 *
 	 * @dataProvider hyphenationPointsProvider
 	 *
@@ -106,6 +151,12 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			'highest value wins before é' => ['de', 'Museumscafé', 'Mu-se-ums-ca-fé'],
 			'highest value wins in ren' => ['de', 'Silbentrennung', 'Sil-ben-tren-nung'],
 			'highest value wins in English' => ['en', 'hyphenation', 'hy-phen-ation'],
+			'single-letter pattern in Italian' => ['it', 'bicicletta', 'bi-ci-clet-ta'],
+			'single-letter pattern in Spanish' => ['es', 'biblioteca', 'bi-blio-te-ca'],
+			'single-letter pattern in Polish' => ['pl', 'samochodu', 'sa-mo-cho-du'],
+			'single-letter pattern in Russian' => ['ru', 'компьютер', 'ком-пью-тер'],
+			'single-letter pattern in French' => ['fr', 'bijou', 'bi-jou'],
+			'single-letter pattern in Swedish' => ['sv', 'byxor', 'byx-or'],
 		];
 	}
 
