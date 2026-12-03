@@ -29,7 +29,7 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$mpdf->debug = false;
 		$mpdf->usingCoreFont = false;
 
-		$mpdf->SHYlanguages = ['en', 'de', 'es', 'it', 'pl', 'ru'];
+		$mpdf->SHYlanguages = ['en', 'de', 'es', 'fr', 'it', 'pl', 'ru', 'sv'];
 		$mpdf->SHYlang = 'en';
 		$mpdf->SHYleftmin = 2;
 		$mpdf->SHYrightmin = 2;
@@ -105,8 +105,9 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			'hy-phen-ation' => ['en', 'hyphenation', 4, 2],
 			'dis-establish-ment-arian-ism' => ['en', 'disestablishmentarianism', 50, 21],
 			'shorter than SHYcharmin' => ['de', 'eine', 3, -1],
-			'trailing comma not counted' => ['de', 'Euro,', 3, -1],
-			'trailing full stop not counted' => ['de', 'lebt.', 3, -1],
+			'trailing comma not counted' => ['en', 'anim,', 4, -1],
+			'trailing full stop not counted' => ['en', 'anim.', 4, -1],
+			'several trailing marks not counted' => ['en', 'anim.,', 5, -1],
 		];
 	}
 
@@ -154,6 +155,8 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			'single-letter pattern in Spanish' => ['es', 'biblioteca', 'bi-blio-te-ca'],
 			'single-letter pattern in Polish' => ['pl', 'samochodu', 'sa-mo-cho-du'],
 			'single-letter pattern in Russian' => ['ru', 'компьютер', 'ком-пью-тер'],
+			'single-letter pattern in French' => ['fr', 'bijou', 'bi-jou'],
+			'single-letter pattern in Swedish' => ['sv', 'byxor', 'byx-or'],
 		];
 	}
 
