@@ -105,6 +105,8 @@ class PdfaPngTransparencySnapshotTest extends Snapshot
 	}
 
 	/**
+	 * Wraps data in a PNG chunk
+	 *
 	 * @param string $type
 	 * @param string $data
 	 *

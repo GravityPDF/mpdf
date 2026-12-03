@@ -24,7 +24,7 @@ class PdfaTransparencyTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * A PNG whose alpha channel is a soft mask in any other document keeps it
+	 * A truecolour PNG keeps its alpha channel as a soft mask
 	 *
 	 * @dataProvider transparentVersions
 	 *
@@ -155,6 +155,8 @@ class PdfaTransparencyTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * Encodes a GD image as PNG
+	 *
 	 * @param resource|\GdImage $image
 	 *
 	 * @return string the image as a PNG

@@ -265,7 +265,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 			return $this->imageError('', false, 'GD library needed to parse image files');
 		}
 
-		if (!$this->transparencyAllowed()) {
+		if (!$this->mpdf->transparencyAllowed()) {
 			$mask = false;
 		}
 
@@ -361,7 +361,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 			// Read transparency info
 			$trns = [];
 			$trnsrgb = false;
-			if ($this->transparencyAllowed() && !$mask) {  // mPDF 6 added NOT mask
+			if ($this->mpdf->transparencyAllowed() && !$mask) {
 				$p = strpos($data, 'tRNS');
 				if ($p) {
 					$n = $this->fourBytesToInt(substr($data, ($p - 4), 4));
@@ -580,20 +580,6 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 		}
 
 		return gzcompress($data);
-	}
-
-	/**
-	 * Whether an image may keep its transparency: PDF/A-1 and PDF/X-1a forbid it, PDF/A-2 and PDF/A-3 do not
-	 *
-	 * @return bool
-	 */
-	private function transparencyAllowed()
-	{
-		if ($this->mpdf->PDFX) {
-			return false;
-		}
-
-		return !$this->mpdf->PDFA || strpos((string) $this->mpdf->PDFAversion, '1') !== 0;
 	}
 
 	/**
@@ -904,7 +890,7 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 			} elseif ($this->mpdf->PDFA) { // RGB
 				$info = $this->convertImage($data, $colspace, 'DeviceRGB', $w, $h, $ppUx, $pngalpha, $gamma, $ct); // mPDF 5.7.2 Gamma correction
 			}
-			if (!$this->transparencyAllowed() && (($this->mpdf->PDFA && !$this->mpdf->PDFAauto) || ($this->mpdf->PDFX && !$this->mpdf->PDFXauto))) {
+			if (!$this->mpdf->transparencyAllowed() && (($this->mpdf->PDFA && !$this->mpdf->PDFAauto) || ($this->mpdf->PDFX && !$this->mpdf->PDFXauto))) {
 				$this->mpdf->PDFAXwarnings[] = sprintf('Transparency (alpha channel) not permitted in PDFA or PDFX files - %s - (Image converted to one without transparency.)', $file);
 			}
 
