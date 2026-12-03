@@ -107,4 +107,22 @@ class ShadowParserTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$this->assertCount(1, $result);
 		$this->assertEqualsWithDelta(0.793, $result[0]['blur'], 0.001);
 	}
+
+	/**
+	 * A run of spaces between a shadow's parts reads as one, as it does in a style attribute that keeps its spacing
+	 */
+	public function testShadowPartsSeparatedByARunOfWhitespace()
+	{
+		$this->mpdf->blk = [0 => ['inner_width' => 100]];
+		$this->mpdf->blklvl = 1;
+
+		$this->assertEquals(
+			$this->shadowParser->parseBoxShadow('2px 2px 4px #f00'),
+			$this->shadowParser->parseBoxShadow("2px   2px\t 4px    #f00")
+		);
+		$this->assertEquals(
+			$this->shadowParser->parseTextShadow('1px 1px #f00'),
+			$this->shadowParser->parseTextShadow("1px   1px\t #f00")
+		);
+	}
 }
