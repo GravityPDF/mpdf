@@ -5070,7 +5070,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->pageoutput[$this->page]['FillColor'] = $this->FillColor;
 		}
 
-		if ($lineBox && isset($lineBox['boxtop']) && $txt) { // i.e. always from WriteFlowingBlock/finishFlowingBlock (but not objects -
+		if ($lineBox && isset($lineBox['boxtop']) && $txt !== '') { // i.e. always from WriteFlowingBlock/finishFlowingBlock (but not objects -
 			// which only have $lineBox['top'] set)
 			$boxtop = $this->y + $lineBox['boxtop'];
 			$boxbottom = $this->y + $lineBox['boxbottom'];
@@ -14076,11 +14076,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 						continue;
 					}
 					/* -- END CSS-POSITION -- */
-					$regexp = '|=\'(.*?)\'|s'; // eliminate single quotes, if any
+					// Leave single quoted values that contain a double quote alone: converting them
+					// would end the value at its first double quote
+					$regexp = '|=\'([^\'"]*)\'|';
 					$e = preg_replace($regexp, "=\"\$1\"", $e);
 					// changes anykey=anyvalue to anykey="anyvalue" (only do this inside [some] tags)
 					if (substr($e, 0, 10) != 'pageheader' && substr($e, 0, 10) != 'pagefooter' && substr($e, 0, 12) != 'tocpagebreak' && substr($e, 0, 10) != 'indexentry' && substr($e, 0, 8) != 'tocentry') { // mPDF 6  (ZZZ99H)
-						$regexp = '| (\\w+?)=([^\\s>"]+)|si';
+						$regexp = '| (\\w+?)=((?!\')[^\\s>"]+)|si';
 						$e = preg_replace($regexp, " \$1=\"\$2\"", $e);
 					}
 
@@ -14105,16 +14107,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 						}
 					}//END of Fix path values
 					// Extract attributes
-					$contents = [];
-					$contents1 = [];
-					$contents2 = [];
 					// Changed to allow style="background: url('bg.jpg')"
-					// Changed to improve performance; maximum length of \S (attribute) = 16
 					// Increase allowed attribute name to 32 - cutting off "toc-even-header-name" etc.
-					preg_match_all('/\\S{1,32}=["][^"]*["]/', $e, $contents1);
-					preg_match_all('/\\S{1,32}=[\'][^\']*[\']/i', $e, $contents2);
-
-					$contents = array_merge($contents1, $contents2);
+					// Both quote styles in one pass, so each quoted value is consumed whole and
+					// name="value" text inside a value is not read as another attribute
+					preg_match_all('/[^\\s=]{1,32}=(?:"[^"]*"|\'[^\']*\')/', $e, $contents);
 					preg_match('/\\S+/', $e, $a2);
 					$tag = (isset($a2[0]) ? strtoupper($a2[0]) : '');
 					$attr = [];
@@ -15847,8 +15844,9 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		} elseif (preg_match('/U\+([a-fA-F0-9]+)/i', $listitemtype, $m)) { // SYMBOL 2 (needs new font)
 
-			if ($this->_charDefined($this->CurrentFont['cw'], hexdec($m[1]))) {
-				$list_item_marker = UtfString::codeHex2utf($m[1]);
+			$code = UtfString::hexToCodePoint($m[1]);
+			if ($code !== null && $this->_charDefined($this->CurrentFont['cw'], $code)) {
+				$list_item_marker = UtfString::code2utf($code);
 			} else {
 				$list_item_marker = '-';
 			}

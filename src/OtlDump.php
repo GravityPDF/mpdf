@@ -437,7 +437,17 @@ class OtlDump
 			return '';
 		}
 
-		return (fread($this->fh, $length));
+		$data = fread($this->fh, $length);
+
+		// A compressed or userspace stream (e.g. phar://) answers each fread with at most one
+		// buffer (usually 8192 bytes), so keep reading until the whole length is in
+		$dataLen = strlen($data);
+		while ($dataLen < $length && !feof($this->fh)) {
+			$data .= fread($this->fh, $length - $dataLen);
+			$dataLen = strlen($data);
+		}
+
+		return $data;
 	}
 
 	function get_table($tag)
@@ -446,9 +456,8 @@ class OtlDump
 		if ($length == 0) {
 			return '';
 		}
-		fseek($this->fh, $pos);
 
-		return (fread($this->fh, $length));
+		return $this->get_chunk($pos, $length);
 	}
 
 	function add($tag, $data)
