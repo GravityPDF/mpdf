@@ -3,10 +3,8 @@
 namespace Snapshots;
 
 /**
- * An empty absolutely positioned block takes its border from the style sheet, which also gives one to
- * the <div> its content is written in. Under the default overflow that inner border was auto-sized
- * against a block 0.0001mm high: the block was widened for tens of seconds and then scaled down to
- * nothing, so the box was drawn without the inner border, which had shrunk to a speck in its corner.
+ * An empty positioned block whose border comes from a style sheet is drawn as it is, not auto-sized:
+ * the style sheet also borders the inner <div>, which the auto-fit loop used to scale down to a speck.
  *
  * @group snapshot
  */

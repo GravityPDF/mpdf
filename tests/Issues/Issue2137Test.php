@@ -8,7 +8,7 @@ class Issue2137Test extends \Mpdf\BaseMpdfTest
 {
 
 	/**
-	 * An empty positioned block is drawn as overflow: visible draws it, rather than auto-sized
+	 * An empty positioned block is not auto-sized: it renders the same as with overflow: visible
 	 *
 	 * @dataProvider contentProvider
 	 */
@@ -16,10 +16,9 @@ class Issue2137Test extends \Mpdf\BaseMpdfTest
 	{
 		$this->mpdf->WriteHTML($this->html(true, '', $content));
 
-		// overflow: visible skips auto-sizing, so it is what the empty block should look like
 		$this->assertSame($this->render($this->html(true, ' overflow: visible;', $content)), $this->mpdf->pages[1]);
 
-		// and the border is still drawn
+		// The border is still drawn
 		$this->assertNotSame($this->render($this->html(false, '', $content)), $this->mpdf->pages[1]);
 	}
 
