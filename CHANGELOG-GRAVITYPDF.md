@@ -359,6 +359,8 @@ Bugfixes
 ### Links, annotations and attachments
 
 * A link was treated as external only if its address had a dot, so a link to `http://localhost/` was not. Links are now classed by their scheme. [#8]
+* With `use_kwt`, a link to a named anchor or table of contents entry in a `keep-with-table` block pointed at the wrong page once a later `keep-with-table` block moved its table to the next page: the earlier destination moved with it. [mpdf/mpdf#2233]
+* An image or `<meter>` inside a link to an address without a dot, such as `tel:0123456789` or `http://localhost/`, went to the top of page 1 instead of opening it: the scheme check above covered only the link's text. The check now also knows `ftp:` and `ftps:`, so a link to `ftp://localhost/` opens it. [mpdf/mpdf#2115]
 * Internal links had no usable `/Border` entry, so poppler-based viewers such as Evince and Okular drew a box around each one. [#68] [#69]
 * Annotations in an HTML header or footer were lost. They are now written on each page the header or footer is drawn on. [#410] [#418]
 * With `forcePortraitHeaders`, a link in a rotated header or footer sat about 110mm away from its text. [#428]
@@ -568,6 +570,7 @@ These changes do not change output.
 [mpdf/mpdf#2046]: https://github.com/mpdf/mpdf/issues/2046
 [mpdf/mpdf#2053]: https://github.com/mpdf/mpdf/issues/2053
 [mpdf/mpdf#2101]: https://github.com/mpdf/mpdf/issues/2101
+[mpdf/mpdf#2115]: https://github.com/mpdf/mpdf/issues/2115
 [mpdf/mpdf#2135]: https://github.com/mpdf/mpdf/issues/2135
 [mpdf/mpdf#2136]: https://github.com/mpdf/mpdf/issues/2136
 [mpdf/mpdf#2142]: https://github.com/mpdf/mpdf/issues/2142
@@ -577,9 +580,12 @@ These changes do not change output.
 [mpdf/mpdf#2192]: https://github.com/mpdf/mpdf/issues/2192
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
-[mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
+[mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214
+[mpdf/mpdf#2231]: https://github.com/mpdf/mpdf/pull/2231
+[mpdf/mpdf#2233]: https://github.com/mpdf/mpdf/pull/2233
 [mpdf/mpdf#2240]: https://github.com/mpdf/mpdf/issues/2240
 [mpdf/mpdf#2242]: https://github.com/mpdf/mpdf/pull/2242
+[mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3

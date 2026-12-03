@@ -79,6 +79,11 @@ class Tag
 	private $languageToFont;
 
 	/**
+	 * @var \Mpdf\LinkResolver
+	 */
+	private $linkResolver;
+
+	/**
 	 * @param \Mpdf\Mpdf $mpdf
 	 * @param \Mpdf\Cache $cache
 	 * @param \Mpdf\CssManager $cssManager
@@ -89,6 +94,7 @@ class Tag
 	 * @param \Mpdf\Color\ColorConverter $colorConverter
 	 * @param \Mpdf\Image\ImageProcessor $imageProcessor
 	 * @param \Mpdf\Language\LanguageToFontInterface $languageToFont
+	 * @param \Mpdf\LinkResolver $linkResolver
 	 */
 	public function __construct(
 		Mpdf $mpdf,
@@ -100,7 +106,8 @@ class Tag
 		SizeConverter $sizeConverter,
 		ColorConverter $colorConverter,
 		ImageProcessor $imageProcessor,
-		LanguageToFontInterface $languageToFont
+		LanguageToFontInterface $languageToFont,
+		LinkResolver $linkResolver
 	) {
 
 		$this->mpdf = $mpdf;
@@ -113,6 +120,7 @@ class Tag
 		$this->colorConverter = $colorConverter;
 		$this->imageProcessor = $imageProcessor;
 		$this->languageToFont = $languageToFont;
+		$this->linkResolver = $linkResolver;
 	}
 
 	/**
@@ -133,7 +141,8 @@ class Tag
 				$this->sizeConverter,
 				$this->colorConverter,
 				$this->imageProcessor,
-				$this->languageToFont
+				$this->languageToFont,
+				$this->linkResolver
 			);
 		}
 	}
