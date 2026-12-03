@@ -16387,8 +16387,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 
 			// Activating buffer properties
-			// Slot 11 is the empty string when no size has been set, and a strict test is needed to tell that
-			// from a font size of zero, which is legal CSS. PHP 7 and earlier read the two as the same thing.
+			// Strict, because PHP 7 and earlier read a font size of 0 as equal to '' (no size set)
 			if (isset($vetor[11]) && $vetor[11] !== '') {   // Font Size
 				if ($is_table && $this->shrin_k) {
 					$this->SetFontSize($vetor[11] / $this->shrin_k, false);

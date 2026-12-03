@@ -5,10 +5,12 @@ namespace Mpdf;
 class ZeroFontSizeTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 {
 
+	use PageStreams;
+
 	const ARABIC = 'مرحبا بالعالم';
 
 	/**
-	 * The first content stream of the document the HTML renders to, uncompressed
+	 * The content stream of the first page the HTML renders to
 	 *
 	 * @param string $html
 	 *
@@ -16,15 +18,9 @@ class ZeroFontSizeTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	 */
 	private function contentStream($html)
 	{
-		$mpdf = new Mpdf(['mode' => 'utf-8']);
-		$mpdf->compress = false;
-		$mpdf->WriteHTML($html);
-		$pdf = $mpdf->Output('', 'S');
+		$pages = $this->pages($this->render($html, ['mode' => 'utf-8']));
 
-		$start = strpos($pdf, 'stream');
-		$end = strpos($pdf, 'endstream');
-
-		return substr($pdf, $start + 6, $end - $start - 6);
+		return $pages[0];
 	}
 
 	/**
@@ -38,6 +34,8 @@ class ZeroFontSizeTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 
 		$this->assertStringContainsString('0.000 Tf', $stream);
 		$this->assertStringContainsString('TJ', $stream);
+		$this->assertStringNotContainsString('INF', $stream);
+		$this->assertStringNotContainsString('NAN', $stream);
 	}
 
 	/**
@@ -53,17 +51,6 @@ class ZeroFontSizeTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 
 		$this->assertStringContainsString('0.000 Tf', $stream);
 		$this->assertStringContainsString(') 0(', $stream);
-	}
-
-	/**
-	 * A zero divisor must not leave INF or NAN in the page operators
-	 */
-	public function testAZeroFontSizeWritesNoInfinityIntoTheStream()
-	{
-		$stream = $this->contentStream('<p style="font-family: dejavusans; font-size: 0">' . self::ARABIC . '</p>');
-
-		$this->assertStringNotContainsString('INF', $stream);
-		$this->assertStringNotContainsString('NAN', $stream);
 	}
 
 	/**

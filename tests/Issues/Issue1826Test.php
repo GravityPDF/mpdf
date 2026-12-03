@@ -28,10 +28,11 @@ class Issue1826Test extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	public function zeroFontSizeHtml()
 	{
 		$text = str_repeat('Lorem ipsum dolor sit amet. ', 20);
+		$justified = '<p style="text-align: justify"><span style="font-size: 0">Hidden text</span> ' . $text . '</p>';
 
 		return [
-			'justified text' => [[], '<p style="text-align: justify"><span style="font-size: 0">Hidden text</span> ' . $text . '</p>'],
-			'justified text with core font' => [['mode' => 'c'], '<p style="text-align: justify"><span style="font-size: 0">Hidden text</span> ' . $text . '</p>'],
+			'justified text' => [[], $justified],
+			'justified text with core font' => [['mode' => 'c'], $justified],
 			'small caps' => [[], '<p style="text-align: justify"><span style="font-size: 0; font-variant: small-caps">Hidden text</span> ' . $text . '</p>'],
 		];
 	}
