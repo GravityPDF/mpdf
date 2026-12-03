@@ -12,6 +12,11 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	 */
 	private $hyphenator;
 
+	/**
+	 * @var \Mpdf\Mpdf
+	 */
+	private $mpdf;
+
 	protected function set_up()
 	{
 		parent::set_up();
@@ -24,13 +29,14 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$mpdf->debug = false;
 		$mpdf->usingCoreFont = false;
 
-		$mpdf->SHYlanguages = ['en'];
+		$mpdf->SHYlanguages = ['en', 'de'];
 		$mpdf->SHYlang = 'en';
 		$mpdf->SHYleftmin = 2;
 		$mpdf->SHYrightmin = 2;
 		$mpdf->SHYcharmin = 2;
 		$mpdf->SHYcharmax = 10;
 
+		$this->mpdf = $mpdf;
 		$this->hyphenator = new Hyphenator($mpdf);
 	}
 
@@ -66,6 +72,66 @@ class HyphenatorTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			['name@mail.com', 5, -1],
 			['first-name.last_name+suffix@mail.co.uk', 5, -1],
 		];
+	}
+
+	/**
+	 * Every point a word may be hyphenated at: patterns holding letters such as ü put their values between the right
+	 * letters, and where patterns overlap the highest value decides
+	 *
+	 * @dataProvider hyphenationPointsProvider
+	 *
+	 * @param string $lang
+	 * @param string $input
+	 * @param string $output
+	 */
+	public function testHyphenationPoints($lang, $input, $output)
+	{
+		$this->mpdf->SHYlang = $lang;
+
+		$this->assertSame($output, $this->markHyphenationPoints($input));
+	}
+
+	/**
+	 * Words and every point they may be hyphenated at
+	 *
+	 * @return array
+	 */
+	public function hyphenationPointsProvider()
+	{
+		return [
+			'multibyte pattern ü' => ['de', 'Frühstück', 'Früh-stück'],
+			'multibyte pattern ä' => ['de', 'Spätherbst', 'Spät-herbst'],
+			'multibyte pattern ö and ß' => ['de', 'Übergrößenträger', 'Über-grö-ßen-trä-ger'],
+			'highest value wins' => ['de', 'Bergsteigerdorf', 'Berg-stei-ger-dorf'],
+			'highest value wins before é' => ['de', 'Museumscafé', 'Mu-se-ums-ca-fé'],
+			'highest value wins in ren' => ['de', 'Silbentrennung', 'Sil-ben-tren-nung'],
+			'highest value wins in English' => ['en', 'hyphenation', 'hy-phen-ation'],
+		];
+	}
+
+	/**
+	 * Mark every point the hyphenator allows in a word with a hyphen
+	 *
+	 * @param string $word
+	 *
+	 * @return string
+	 */
+	private function markHyphenationPoints($word)
+	{
+		$points = [];
+		for ($ptr = mb_strlen($word, 'UTF-8'); $ptr > 0; $ptr--) {
+			$point = $this->hyphenator->hyphenateWord($word, $ptr);
+			if ($point > 0) {
+				$points[$point] = true;
+			}
+		}
+
+		krsort($points);
+		foreach (array_keys($points) as $point) {
+			$word = mb_substr($word, 0, $point, 'UTF-8') . '-' . mb_substr($word, $point, null, 'UTF-8');
+		}
+
+		return $word;
 	}
 
 }
