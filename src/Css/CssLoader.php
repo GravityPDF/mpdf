@@ -53,35 +53,71 @@ class CssLoader
 	 *
 	 * @param string $path
 	 * @return string
-	 * @throws MpdfException If asset fetching issue, is through when $mpdf->debug = true
+	 * @throws MpdfException With debug on, if no path gives the stylesheet and one was refused or answered with an error
 	 */
 	public function loadStylesheet($path)
 	{
 		$path = preg_replace('/\.css\?.*$/', '.css', $path);
 
-		// A base path on this site makes the stylesheet one of its files, so one that can't be fetched is looked for
-		// under the document root, even after a refusal. One on another site never is
-		$paths = $this->mpdf->basepathIsLocal ? array_unique([$path, Path::normalizeLocalFilePath($path)]) : [$path];
-		$refusal = null;
+		// A stylesheet on this site that can't be fetched is looked for under the document root, even after a refusal
+		// or, with debug on, an error response
+		$error = null;
+		$data = $this->fetchStylesheet($path, $error);
 
-		foreach ($paths as $candidate) {
-			try {
-				$data = $this->assetFetcher->fetchDataFromPath($candidate);
-			} catch (AssetFetchingException $e) {
-				$refusal = $e;
-				continue;
-			}
-
-			if ($data) {
-				return $data;
-			}
+		if ($data === '' && ($local = $this->documentRootPath($path)) !== null) {
+			$data = $this->fetchStylesheet($local, $error);
 		}
 
-		if ($refusal !== null && $this->mpdf->debug) {
-			throw new MpdfException($refusal->getMessage(), 0, E_ERROR, null, null, $refusal);
+		if ($data !== '') {
+			return $data;
+		}
+
+		if ($error instanceof AssetFetchingException) {
+			if ($this->mpdf->debug) {
+				throw new MpdfException($error->getMessage(), 0, E_ERROR, null, null, $error);
+			}
+		} elseif ($error !== null) {
+			throw $error;
 		}
 
 		return '';
+	}
+
+	/**
+	 * The stylesheet at a path, or '' if it can't be read. The failure is kept in $error, so another path can be tried
+	 * before it is reported
+	 *
+	 * @param string $path
+	 * @param \Mpdf\MpdfException|null $error
+	 *
+	 * @return string
+	 */
+	private function fetchStylesheet($path, &$error)
+	{
+		try {
+			return (string) $this->assetFetcher->fetchDataFromPath($path);
+		} catch (MpdfException $e) {
+			$error = $e;
+
+			return '';
+		}
+	}
+
+	/**
+	 * Where a stylesheet sits under the document root, or null if it isn't one of this site's. That needs a local base
+	 * path, and a .css file, as a script's source is not the CSS it would serve
+	 *
+	 * @param string $path
+	 *
+	 * @return string|null
+	 */
+	private function documentRootPath($path)
+	{
+		if (!$this->mpdf->basepathIsLocal || Path::extension($path) !== 'css') {
+			return null;
+		}
+
+		return Path::documentRootPath($path, (string) parse_url($this->mpdf->basepath, PHP_URL_HOST));
 	}
 
 	/**
