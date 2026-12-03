@@ -95,6 +95,78 @@ class SvgTransparencyGroupTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCas
 	}
 
 	/**
+	 * An opaque SVG painted translucent keeps its group, so it fades as a whole and its own opaque graphics states
+	 * do not undo the fade
+	 *
+	 * @dataProvider translucentPaintProvider
+	 *
+	 * @param callable $paint Paints the SVG file it is given
+	 */
+	public function testOpaqueSvgPaintedTranslucentHasTransparencyGroup($paint)
+	{
+		$mpdf = $this->mpdf();
+		$paint($mpdf, $this->opaqueSvg());
+
+		$this->assertSame([true], $this->formGroups($this->output($mpdf)));
+	}
+
+	/**
+	 * Each way an SVG can be painted under an alpha below 1
+	 *
+	 * @return array
+	 */
+	public function translucentPaintProvider()
+	{
+		$watermark = function ($behind) {
+			return function ($mpdf, $svg) use ($behind) {
+				$mpdf->watermarkImgBehind = $behind;
+				$mpdf->SetWatermarkImage($svg, 0.5);
+				$mpdf->showWatermarkImage = true;
+				$mpdf->WriteHTML('<p>Text</p>');
+			};
+		};
+
+		return [
+			'img opacity' => [function ($mpdf, $svg) {
+				$mpdf->WriteHTML('<img src="' . $svg . '" style="opacity: 0.5" />');
+			}],
+			'watermark' => [$watermark(false)],
+			'watermark behind the text' => [$watermark(true)],
+			'SetAlpha() before Image()' => [function ($mpdf, $svg) {
+				$mpdf->AddPage();
+				$mpdf->SetAlpha(0.5);
+				$mpdf->Image($svg, 10, 10, 40, 40);
+				$mpdf->SetAlpha(1);
+			}],
+		];
+	}
+
+	/**
+	 * Painting an SVG opaque after the alpha is put back to 1 does not give it a group
+	 */
+	public function testOpaqueSvgPaintedAfterAnAlphaIsResetHasNoTransparencyGroup()
+	{
+		$mpdf = $this->mpdf();
+		$mpdf->AddPage();
+		$mpdf->SetAlpha(0.5);
+		$mpdf->Rect(10, 10, 10, 10, 'F');
+		$mpdf->SetAlpha(1);
+		$mpdf->Image($this->opaqueSvg(), 10, 30, 40, 40);
+
+		$this->assertSame([false], $this->formGroups($this->output($mpdf)));
+	}
+
+	/**
+	 * An SVG that paints only opaque shapes, the red one over the blue
+	 *
+	 * @return string
+	 */
+	private function opaqueSvg()
+	{
+		return 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="blue" /><rect width="50" height="50" fill="red" /></svg>');
+	}
+
+	/**
 	 * Whether each form object of a document drawing the SVG elements carries a transparency group
 	 *
 	 * @param string $elements
