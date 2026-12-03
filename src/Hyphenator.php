@@ -12,6 +12,13 @@ class Hyphenator
 
 	private $patterns;
 
+	/**
+	 * The values of the patterns matched so far, as patternValues() reads them
+	 *
+	 * @var array
+	 */
+	private $patternValues = [];
+
 	private $dictionary;
 
 	private $words;
@@ -76,12 +83,12 @@ class Hyphenator
 		$startpunctuation = "\xc2\xab\xc2\xbf\xe2\x80\x98\xe2\x80\x9b\xe2\x80\x9c\xe2\x80\x9f";
 		$endpunctuation = "\xe2\x80\x9e\xe2\x80\x9d\xe2\x80\x9a\xe2\x80\x99\xc2\xbb";
 
-		if (preg_match('/^(["\'' . $startpunctuation . '])+(.{' . $this->mpdf->SHYcharmin . ',})$/u', $word, $m)) {
+		if (preg_match('/^(["\'' . $startpunctuation . ']+)(.+)$/u', $word, $m)) {
 			$prepre = $m[1];
 			$word = $m[2];
 		}
 
-		if (preg_match('/^(.{' . $this->mpdf->SHYcharmin . ',})([\'\.,;:!?"' . $endpunctuation . ']+)$/u', $word, $m)) {
+		if (preg_match('/^(.+?)([\'\.,;:!?"' . $endpunctuation . ']+)$/u', $word, $m)) {
 			$word = $m[1];
 			$postpost = $m[2];
 		}
@@ -91,7 +98,7 @@ class Hyphenator
 		}
 
 		$success = false;
-		$preprelen = mb_strlen($prepre);
+		$preprelen = mb_strlen($prepre, 'UTF-8');
 
 		if (isset($this->words[mb_strtolower($word)])) {
 			foreach ($this->words[mb_strtolower($word)] as $i) {
@@ -110,36 +117,21 @@ class Hyphenator
 			$text_word = mb_strtolower($text_word, 'UTF-8');
 			$hyphenated_word = [];
 
-			$numbers = [
-				'0' => true,
-				'1' => true,
-				'2' => true,
-				'3' => true,
-				'4' => true,
-				'5' => true,
-				'6' => true,
-				'7' => true,
-				'8' => true,
-				'9' => true
-			];
-
-			for ($position = 0; $position <= ($word_length - $this->mpdf->SHYcharmin); $position++) {
+			// Start at one letter, not SHYcharmin: that is the shortest word to hyphenate, and a pattern can be a
+			// single letter, such as Italian "1b"
+			for ($position = 0; $position < $word_length; $position++) {
 				$maxwins = min($word_length - $position, $this->mpdf->SHYcharmax);
-				for ($win = $this->mpdf->SHYcharmin; $win <= $maxwins; $win++) {
-					if (isset($this->patterns[mb_substr($text_word, $position, $win, 'UTF-8')])) {
-						$pattern = $this->patterns[mb_substr($text_word, $position, $win, 'UTF-8')];
-						$digits = 1;
-						$pattern_length = mb_strlen($pattern, 'UTF-8');
+				for ($win = 1; $win <= $maxwins; $win++) {
+					$letters = mb_substr($text_word, $position, $win, 'UTF-8');
+					if (!isset($this->patterns[$letters])) {
+						continue;
+					}
 
-						for ($i = 0; $i < $pattern_length; $i++) {
-							$char = $pattern[$i];
-							if (isset($numbers[$char])) {
-								$zero = $i === 0 ? $position - 1 : $position + $i - $digits;
-								if (!isset($hyphenated_word[$zero]) || $hyphenated_word[$zero] !== $char) {
-									$hyphenated_word[$zero] = $char;
-								}
-								$digits++;
-							}
+					foreach ($this->patternValues($letters) as $offset => $value) {
+						// Where patterns overlap the highest value wins, as in Liang's algorithm
+						$zero = $position + $offset - 1;
+						if (!isset($hyphenated_word[$zero]) || $hyphenated_word[$zero] < $value) {
+							$hyphenated_word[$zero] = $value;
 						}
 					}
 				}
@@ -156,6 +148,33 @@ class Hyphenator
 		}
 
 		return $ptr;
+	}
+
+	/**
+	 * The values of the pattern for these letters, keyed by how many letters come before each. Offsets count
+	 * characters, not bytes, so a pattern holding a letter such as ü puts its values between the right letters.
+	 *
+	 * @param string $letters
+	 *
+	 * @return int[]
+	 */
+	private function patternValues($letters)
+	{
+		if (!isset($this->patternValues[$letters])) {
+			$values = [];
+			$offset = 0;
+			foreach (preg_split('/(\d)/', $this->patterns[$letters], -1, PREG_SPLIT_DELIM_CAPTURE) as $i => $part) {
+				if ($i % 2) {
+					$values[$offset] = (int) $part;
+				} else {
+					$offset += mb_strlen($part, 'UTF-8');
+				}
+			}
+
+			$this->patternValues[$letters] = $values;
+		}
+
+		return $this->patternValues[$letters];
 	}
 
 	private function patternsLoaded()
@@ -176,6 +195,7 @@ class Hyphenator
 		}
 
 		$this->patterns = $new_patterns;
+		$this->patternValues = [];
 		$this->loadedPatterns = $this->mpdf->SHYlang;
 	}
 

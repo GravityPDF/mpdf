@@ -285,6 +285,8 @@ Bugfixes
 * A zero-width space was drawn, and gave no line break, in core fonts and in text written outside `WriteHTML()`. [#463] [#503]
 * When a hyphenation hyphen moved to the next line, its record stayed on the line before. In a bidi paragraph that drew a hyphen in the wrong place and dropped the one that moved. [mpdf/mpdf#1831] [#145]
 * A hyphen inserted at a line break had no bidi direction. It now takes the direction of the word it breaks. [#116] [#137]
+* Automatic hyphenation broke words where their language does not allow it. In German, `Frühstück` broke as `Frühs-tück` and `Bergsteigerdorf` as `Bergs-teigerdorf`; in English, `hyphenation` as `hyphe-nation`. A pattern holding a letter such as ü or ß put its values between the wrong letters, and where patterns overlapped, the last one matched decided instead of the highest. [mpdf/mpdf#2242]
+* Automatic hyphenation left Italian, Spanish, Polish, Russian, French, Dutch and Swedish words unbroken or broke them in too few places, such as Italian `bicicletta`, Polish `ko-lorowy` and French `bijou`, and a `SHYcharmin` above 2 moved English breaks too, such as `ani-mation`. `SHYcharmin`, the shortest word to hyphenate, also set the shortest hyphenation pattern looked up, so the single-letter patterns those languages rely on were never read. It also made a trailing comma or full stop count towards a word's length, and a word opened by two quotation marks was hyphenated one character early. [mpdf/mpdf#2253]
 * `$extgstates` had no default, so `count()` on it threw a `TypeError` on PHP 8. [mpdf/mpdf#2135] [#20]
 * `rotate: 90deg` on a positioned block turned it on PHP 5.6 to 7.4 but not on PHP 8, where `"90deg" == 90` is false. The angle is now read as tables read it: whole degrees, with or without `deg`, so `270deg` turns the block as `-90` does. A positioned block also takes `180deg` as it takes `180`. [#579]
 * `background-size` lengths such as `60mm` or `100px` drew the image 2.83 times too small, because they were used as points. [#574]
@@ -359,6 +361,8 @@ Bugfixes
 ### Links, annotations and attachments
 
 * A link was treated as external only if its address had a dot, so a link to `http://localhost/` was not. Links are now classed by their scheme. [#8]
+* With `use_kwt`, a link to a named anchor or table of contents entry in a `keep-with-table` block pointed at the wrong page once a later `keep-with-table` block moved its table to the next page: the earlier destination moved with it. [mpdf/mpdf#2233]
+* An image or `<meter>` inside a link to an address without a dot, such as `tel:0123456789` or `http://localhost/`, went to the top of page 1 instead of opening it: the scheme check above covered only the link's text. The check now also knows `ftp:` and `ftps:`, so a link to `ftp://localhost/` opens it. [mpdf/mpdf#2115]
 * Internal links had no usable `/Border` entry, so poppler-based viewers such as Evince and Okular drew a box around each one. [#68] [#69]
 * Annotations in an HTML header or footer were lost. They are now written on each page the header or footer is drawn on. [#410] [#418]
 * With `forcePortraitHeaders`, a link in a rotated header or footer sat about 110mm away from its text. [#428]
@@ -568,6 +572,7 @@ These changes do not change output.
 [mpdf/mpdf#2046]: https://github.com/mpdf/mpdf/issues/2046
 [mpdf/mpdf#2053]: https://github.com/mpdf/mpdf/issues/2053
 [mpdf/mpdf#2101]: https://github.com/mpdf/mpdf/issues/2101
+[mpdf/mpdf#2115]: https://github.com/mpdf/mpdf/issues/2115
 [mpdf/mpdf#2135]: https://github.com/mpdf/mpdf/issues/2135
 [mpdf/mpdf#2136]: https://github.com/mpdf/mpdf/issues/2136
 [mpdf/mpdf#2142]: https://github.com/mpdf/mpdf/issues/2142
@@ -579,7 +584,13 @@ These changes do not change output.
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2232]: https://github.com/mpdf/mpdf/issues/2232
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
+[mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214
+[mpdf/mpdf#2231]: https://github.com/mpdf/mpdf/pull/2231
+[mpdf/mpdf#2233]: https://github.com/mpdf/mpdf/pull/2233
 [mpdf/mpdf#2240]: https://github.com/mpdf/mpdf/issues/2240
+[mpdf/mpdf#2242]: https://github.com/mpdf/mpdf/pull/2242
+[mpdf/mpdf#2253]: https://github.com/mpdf/mpdf/pull/2253
+[mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
