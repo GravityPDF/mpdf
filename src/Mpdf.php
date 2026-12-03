@@ -14820,7 +14820,9 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$use_h = $h;
 		$ratio = $actual_h / $use_w;
 
-		if ($overflow != 'hidden' && $overflow != 'visible') {
+		// An empty block has nothing to fit, whatever its height. With no height set it is 0.0001 high, so a
+		// border drawn in it would make the loop below widen it for tens of seconds, then shrink it to nothing
+		if ($overflow != 'hidden' && $overflow != 'visible' && $checkinnerhtml !== '') {
 			$target = $h / $w;
 			if ($target > 0) {
 				if (($ratio / $target) > 1) {
