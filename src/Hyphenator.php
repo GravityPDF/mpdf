@@ -117,8 +117,8 @@ class Hyphenator
 			$text_word = mb_strtolower($text_word, 'UTF-8');
 			$hyphenated_word = [];
 
-			// Patterns are looked up from a single letter whatever SHYcharmin is: that is the shortest word to hyphenate,
-			// and languages such as Italian, Spanish and Polish rely on patterns like "1b" or "a1"
+			// Start at one letter, not SHYcharmin: that is the shortest word to hyphenate, and a pattern can be a
+			// single letter, such as Italian "1b"
 			for ($position = 0; $position < $word_length; $position++) {
 				$maxwins = min($word_length - $position, $this->mpdf->SHYcharmax);
 				for ($win = 1; $win <= $maxwins; $win++) {
