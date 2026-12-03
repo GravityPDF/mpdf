@@ -37,6 +37,8 @@ class LinkTest extends BaseMpdfTest
 			'tel' => ['tel:+441234567890'],
 			'sms' => ['sms:+441234567890'],
 			'dotless mailto' => ['mailto:admin@localhost'],
+			'dotless ftp' => ['ftp://localhost/file'],
+			'dotless ftps' => ['ftps://localhost/file'],
 
 			// Already worked, by accident of the dot.
 			'dotted host' => ['https://example.com/page'],
@@ -47,7 +49,7 @@ class LinkTest extends BaseMpdfTest
 	/** Unlisted schemes keep their old behaviour. Pinned so widening the list is a deliberate choice. */
 	public function testADotlessHrefUnderAnUnlistedSchemeIsUnchanged()
 	{
-		$this->mpdf->WriteHTML('<p><a href="ftp://localhost/file">download</a></p>');
+		$this->mpdf->WriteHTML('<p><a href="file:///tmp/report">download</a></p>');
 
 		$output = $this->mpdf->Output(null, 'S');
 
@@ -56,7 +58,7 @@ class LinkTest extends BaseMpdfTest
 	}
 
 	/**
-	 * Images and meters inside a link resolve its href when their tag opens, not with the text runs in printbuffer().
+	 * Images and meters resolve their link's href when their tag opens, apart from the text runs in printbuffer().
 	 *
 	 * @dataProvider objectProvider
 	 */
@@ -71,6 +73,8 @@ class LinkTest extends BaseMpdfTest
 	}
 
 	/**
+	 * An object inside a link to a named anchor still jumps to that anchor's page.
+	 *
 	 * @dataProvider objectProvider
 	 */
 	public function testAnObjectInsideAnAnchorLinkStillNamesADestination($object)
@@ -83,6 +87,16 @@ class LinkTest extends BaseMpdfTest
 
 		$this->assertStringContainsString('/Dest [' . $this->pageObjects($output)[1] . ' 0 R', $output);
 		$this->assertStringNotContainsString('/URI', $output);
+	}
+
+	/**
+	 * A text circle draws no link yet (#920), but it must not register a dotless URL as an internal link either.
+	 */
+	public function testATextCircleInsideADotlessLinkRegistersNoInternalLink()
+	{
+		$this->mpdf->WriteHTML('<p><a href="tel:+441234567890"><textcircle r="10mm" top-text="Call us" style="font-size: 10pt" /></a></p>');
+
+		$this->assertSame([], $this->mpdf->internallink);
 	}
 
 	/**

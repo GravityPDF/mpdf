@@ -159,6 +159,8 @@ class ServiceFactory
 			$logger
 		);
 
+		$linkResolver = new LinkResolver($mpdf);
+
 		$tag = new Tag(
 			$mpdf,
 			$cache,
@@ -169,7 +171,8 @@ class ServiceFactory
 			$sizeConverter,
 			$colorConverter,
 			$imageProcessor,
-			$languageToFont
+			$languageToFont,
+			$linkResolver
 		);
 
 		$fontWriter = new FontWriter($mpdf, $writer, $fontCache, $fontDescriptor, $logger);
@@ -241,6 +244,7 @@ class ServiceFactory
 			'resourceWriter' => $resourceWriter,
 			'crossReferenceWriter' => $crossReferenceWriter,
 			'httpHeaders' => new HttpHeaders(),
+			'linkResolver' => $linkResolver,
 		];
 	}
 
@@ -286,6 +290,7 @@ class ServiceFactory
 			'resourceWriter',
 			'crossReferenceWriter',
 			'httpHeaders',
+			'linkResolver',
 		];
 	}
 

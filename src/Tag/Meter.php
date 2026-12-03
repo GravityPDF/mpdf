@@ -206,7 +206,7 @@ class Meter extends InlineTag
 			$objattr['opacity'] = $properties['OPACITY'];
 		}
 		if ($this->mpdf->HREF) {
-			$objattr['link'] = $this->mpdf->linkTarget($this->mpdf->HREF);
+			$objattr['link'] = $this->linkResolver->resolve($this->mpdf->HREF);
 		}
 		$extraheight = $objattr['padding_top'] + $objattr['padding_bottom'] + $objattr['margin_top']
 			+ $objattr['margin_bottom'] + $objattr['border_top']['w'] + $objattr['border_bottom']['w'];

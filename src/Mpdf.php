@@ -1186,6 +1186,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	private $httpHeaders;
 
 	/**
+	 * @var \Mpdf\LinkResolver
+	 */
+	private $linkResolver;
+
+	/**
 	 * @var string[]
 	 */
 	private $services;
@@ -5248,57 +5253,6 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			}
 			$this->pageoutput[$this->page]['Font'] = $fontout;
 		}
-	}
-
-	/**
-	 * Whether an href names a destination in this document (written as /Dest) rather than a target
-	 * outside it (/URI).
-	 *
-	 * Known schemes are checked first. The dot fallback below is only a guess, and it misreads any
-	 * dotless URL — http://localhost/entry, mailto:admin@localhost, tel: — as an anchor matching nothing.
-	 *
-	 * @param string $href
-	 *
-	 * @return bool
-	 */
-	private function isNamedAnchorReference($href)
-	{
-		if (strpos($href, '@') === 0) {
-			return false; // "@3", an explicit page number
-		}
-
-		if (stripos($href, 'http://') === 0 || stripos($href, 'https://') === 0) {
-			return false;
-		}
-
-		if (stripos($href, 'mailto:') === 0 || stripos($href, 'tel:') === 0 || stripos($href, 'sms:') === 0) {
-			return false;
-		}
-
-		return strpos($href, '.') === false;
-	}
-
-	/**
-	 * The link target for an href: a new internal link when it names an anchor in this document, otherwise the href.
-	 *
-	 * @param string $href
-	 *
-	 * @return int|string
-	 */
-	public function linkTarget($href)
-	{
-		if (!$this->isNamedAnchorReference($href)) {
-			return $href;
-		}
-
-		// Every reference gets its own link, so a repeated name is keyed with extra leading "#"s
-		while (array_key_exists($href, $this->internallink)) {
-			$href = '#' . $href;
-		}
-
-		$this->internallink[$href] = $this->AddLink();
-
-		return $this->internallink[$href];
 	}
 
 	function AddLink()
@@ -17363,7 +17317,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->ReqFontStyle = $vetor[12];
 			}
 			if (isset($vetor[1]) and $vetor[1] != '') { // LINK
-				$this->HREF = $this->linkTarget($vetor[1]);     // HREF link style set here ******
+				$this->HREF = $this->linkResolver->resolve($vetor[1]);
 			}
 
 			// SPECIAL CONTENT - IMAGES & FORM OBJECTS
