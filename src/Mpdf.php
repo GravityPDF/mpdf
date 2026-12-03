@@ -1919,6 +1919,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->aliasNbPgGp = $alias;
 	}
 
+	/**
+	 * Whether the document may use transparency: PDF/A-1 and PDF/X-1a forbid it, PDF/A-2 and PDF/A-3 do not
+	 *
+	 * @return bool
+	 */
+	public function transparencyAllowed()
+	{
+		return !$this->PDFX && (!$this->PDFA || (int) $this->PDFAversion >= 2);
+	}
+
 	function SetAlpha($alpha, $bm = 'Normal', $return = false, $mode = 'B')
 	{
 		// alpha: real value from 0 (transparent) to 1 (opaque)
