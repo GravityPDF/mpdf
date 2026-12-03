@@ -6,8 +6,7 @@ use Mpdf\Mpdf;
 use Mpdf\Strict;
 
 /**
- * Replaces the page number aliases, {PAGENO}, {nbpg} and {nb}, in body text drawn in SIP and SMP fonts, once the page
- * numbers are known.
+ * Replaces {PAGENO}, {nbpg} and {nb} in body text drawn in SIP and SMP fonts.
  */
 class SubsetPageAliases
 {
@@ -28,12 +27,10 @@ class SubsetPageAliases
 	}
 
 	/**
-	 * Replaces page number aliases in the text a page draws in SIP and SMP fonts.
+	 * Replaces page number aliases in a page's SIP and SMP text.
 	 *
-	 * Such text is written as hex strings of the codes its characters hold in the font's subsets, not as the Unicode
-	 * Mpdf::aliasReplace() looks for. The first subset gives ASCII its own codes, so an alias reads as itself there; the
-	 * further subsets give the same codes to other characters, and core fonts write literal strings that can hold the
-	 * same hex, so the content stream is followed to know which font each hex string is drawn in.
+	 * That text is hex strings of subset codes, which Mpdf::aliasReplace() can't read. Only the first subset keeps
+	 * ASCII at its own codes, so the stream is followed to know which font draws each hex string.
 	 *
 	 * @param string $content A page's content stream
 	 * @param string[] $aliases The page numbers, by alias
@@ -42,7 +39,7 @@ class SubsetPageAliases
 	 */
 	public function replace($content, array $aliases)
 	{
-		// Only the pages that select a SIP or SMP font's first subset can hold an alias in one
+		// Only first subsets this page selects
 		$fontKeys = [];
 		foreach ($this->mpdf->fonts as $key => $font) {
 			if ((!empty($font['sip']) || !empty($font['smp'])) && strpos($content, '/F' . $font['subsetfontids'][0] . ' ') !== false) {
@@ -50,11 +47,10 @@ class SubsetPageAliases
 			}
 		}
 
-		// An empty alias, as AliasNbPages('') sets, would match everywhere
+		// AliasNbPages('') would otherwise match everywhere
 		unset($aliases['']);
 
-		// However spacing splits an alias, its first character is written as that character's hex, so a page without
-		// it holds no alias
+		// Spacing can split an alias but never its first byte
 		$firstHex = array_unique(array_map(function ($alias) {
 			return strtoupper(bin2hex(substr($alias, 0, 1)));
 		}, array_keys($aliases)));
@@ -86,7 +82,7 @@ class SubsetPageAliases
 	}
 
 	/**
-	 * Whether a string holds any of the needles
+	 * Whether the haystack holds any of the needles
 	 *
 	 * @param string $haystack
 	 * @param string[] $needles
@@ -105,12 +101,11 @@ class SubsetPageAliases
 	}
 
 	/**
-	 * Replaces page number aliases in a run of hex strings drawn in the first subset of a SIP or SMP font.
+	 * Replaces page number aliases in a run of hex strings drawn in a SIP or SMP font's first subset.
 	 *
-	 * Letter spacing and justification put each character in a string of its own, followed by its spacing as a TJ
-	 * adjustment, so the run is read as characters and adjustments and an alias can span strings. The page number
-	 * takes the place of the alias and the adjustments inside it, with the one between its last two characters set
-	 * between each of its own, as drawing the number would have.
+	 * Letter spacing and justification give each character its own string and TJ adjustment, so an alias can span
+	 * strings. The number replaces the alias, with the adjustment between the alias's last two characters repeated
+	 * between its digits.
 	 *
 	 * @param string $run Hex strings, with any TJ adjustments between them
 	 * @param array $font The SIP or SMP font
@@ -120,7 +115,7 @@ class SubsetPageAliases
 	 */
 	private function replaceAliasesInSubsetRun($run, array &$font, array $aliases)
 	{
-		// A character is held as its one-byte code, and an adjustment as an int
+		// Characters as one-byte strings, adjustments as ints
 		$items = [];
 		preg_match_all('/<([0-9A-F]*)>|-?\d+/', $run, $parts, PREG_SET_ORDER);
 		foreach ($parts as $part) {
@@ -140,8 +135,7 @@ class SubsetPageAliases
 		}, array_keys($aliases))) . '/';
 		preg_match_all($pattern, implode('', $characters), $matches, PREG_OFFSET_CAPTURE);
 
-		// Worked out first to last, so the number's characters take their codes in reading order, and spliced last to
-		// first, so the positions of the earlier aliases still hold
+		// Coded in reading order, spliced in reverse so earlier positions hold
 		$splices = [];
 		foreach ($matches[0] as $match) {
 			list($alias, $at) = $match;
@@ -187,23 +181,23 @@ class SubsetPageAliases
 	}
 
 	/**
-	 * The codes of a string's characters in the first subset of a SIP or SMP font, placing those not yet in a subset
+	 * A string's codes in a SIP or SMP font's first subset, placing characters not yet coded
 	 *
 	 * @param array $font The SIP or SMP font
 	 * @param string $text
 	 *
-	 * @return string|null One byte per character, or null where a character is in, or would go to, a further subset
+	 * @return string|null One byte per character, or null if any belongs in a further subset
 	 */
 	private function firstSubsetCodes(array &$font, $text)
 	{
 		$codes = '';
 		foreach ($this->mpdf->UTF8StringToArray($text, false) as $c) {
-			// A character the font lacks is drawn as its missing glyph, as Mpdf::UTF8toSubset() draws it
+			// The missing glyph, as Mpdf::UTF8toSubset() draws it
 			if (!$this->mpdf->_charDefined($font['cw'], $c)) {
 				$c = 0;
 			}
 
-			// Checked before placing it, as placing a character once the first subset is full opens another
+			// Checked first: placing into a full first subset opens another
 			if (isset($font['subsetCodes'][$c]) ? $font['subsetCodes'][$c][0] !== 0 : count($font['subsets'][0]) >= 255) {
 				return null;
 			}

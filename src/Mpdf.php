@@ -12041,7 +12041,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	 *
 	 * @return int[]|null [subset, code], or null where all 99 subsets are full
 	 *
-	 * @internal Public for Fonts\SubsetPageAliases, which places a page number's characters the same way
+	 * @internal Public for Fonts\SubsetPageAliases
 	 */
 	public function subsetPosition(array &$font, $c)
 	{
