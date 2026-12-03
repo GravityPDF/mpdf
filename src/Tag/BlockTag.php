@@ -930,6 +930,13 @@ abstract class BlockTag extends Tag
 			$this->mpdf->kwt_Reference = [];
 			$this->mpdf->kwt_BMoutlines = [];
 			$this->mpdf->kwt_toc = [];
+
+			// Only this block's destinations may move with its table; any still marked belong to an earlier block
+			foreach (array_keys($this->mpdf->internallink) as $key) {
+				if (isset($this->mpdf->internallink[$key]['kwt'])) {
+					unset($this->mpdf->internallink[$key]['kwt']);
+				}
+			}
 		} else {
 			/* -- END TABLES -- */
 			$this->mpdf->kwt = false;

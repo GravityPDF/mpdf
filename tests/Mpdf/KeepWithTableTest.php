@@ -35,22 +35,62 @@ class KeepWithTableTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 
 		$pdf = $this->output($mpdf);
 		$pages = $this->pageObjects($pdf);
-
 		$contents = $this->pages($pdf);
 
 		$this->assertStringContainsString('(STAYS)', $contents[1]);
 		$this->assertStringContainsString('(MOVES)', $contents[3]);
 
-		preg_match_all('#/Dest \[(\d+) 0 R /XYZ 0 ([\d.]+) null\]#', $this->annotations($pdf)[0], $destinations, PREG_SET_ORDER);
+		$destinations = $this->destinations($pdf);
 
 		/* A table of contents links each entry twice: its text and its page number */
-		$this->assertCount($toc ? 4 : 2, $destinations);
+		$each = $toc ? 2 : 1;
+		$this->assertSame(array_merge(array_fill(0, $each, $pages[1]), array_fill(0, $each, $pages[3])), array_column($destinations, 1));
 
-		foreach ($destinations as $i => $destination) {
-			$this->assertSame($i < count($destinations) / 2 ? $pages[1] : $pages[3], $destination[1]);
+		foreach ($destinations as $destination) {
 			/* Both headings sit at the top margin of their page, give or take their own margins */
 			$this->assertEqualsWithDelta((297 - 20) * Mpdf::SCALE, (float) $destination[2], 20);
 		}
+	}
+
+	/**
+	 * A kept block with no table after it is never printed, so its destinations stayed marked as kept until a later
+	 * kept block's table moved and took them along
+	 */
+	public function testADestinationInAKeptBlockWithoutATableStaysPutWhenALaterKeptTableMoves()
+	{
+		$mpdf = $this->mpdf(['use_kwt' => true, 'margin_top' => 20]);
+
+		$mpdf->WriteHTML('<p><a href="#STAYS">Stays</a> <a href="#MOVES">Moves</a></p><pagebreak /><p>Page 2</p>');
+		$mpdf->SetY(200);
+		$mpdf->WriteHTML('<div keep-with-table="1"><a name="STAYS"></a>STAYS</div><p>No table</p>');
+		$mpdf->SetY(265);
+		$mpdf->WriteHTML('<div keep-with-table="1"><a name="MOVES"></a>MOVES</div><table><tr><td style="height: 40mm">Moves to page 3</td></tr></table>');
+
+		$pdf = $this->output($mpdf);
+		$pages = $this->pageObjects($pdf);
+
+		$contents = $this->pages($pdf);
+
+		$this->assertStringContainsString('(MOVES)', $contents[2]);
+
+		$destinations = $this->destinations($pdf);
+
+		$this->assertSame([$pages[1], $pages[2]], array_column($destinations, 1));
+		$this->assertEqualsWithDelta((297 - 200) * Mpdf::SCALE, (float) $destinations[0][2], 1);
+	}
+
+	/**
+	 * The page object and top of each link destination on the first page, in the order the links are drawn
+	 *
+	 * @param string $pdf
+	 *
+	 * @return array Matches of [, page object number, top in points]
+	 */
+	private function destinations($pdf)
+	{
+		preg_match_all('#/Dest \[(\d+) 0 R /XYZ 0 ([\d.]+) null\]#', $this->annotations($pdf)[0], $destinations, PREG_SET_ORDER);
+
+		return $destinations;
 	}
 
 	/**
