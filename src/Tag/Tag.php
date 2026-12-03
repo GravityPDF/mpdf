@@ -13,6 +13,7 @@ use Mpdf\CssMode;
 use Mpdf\Form;
 use Mpdf\Image\ImageProcessor;
 use Mpdf\Language\LanguageToFontInterface;
+use Mpdf\LinkResolver;
 use Mpdf\Mpdf;
 use Mpdf\Otl;
 use Mpdf\SizeConverter;
@@ -78,6 +79,11 @@ abstract class Tag
 	 */
 	protected $languageToFont;
 
+	/**
+	 * @var \Mpdf\LinkResolver
+	 */
+	protected $linkResolver;
+
 	const ALIGN = [
 		'left' => 'L',
 		'center' => 'C',
@@ -101,7 +107,8 @@ abstract class Tag
 		SizeConverter $sizeConverter,
 		ColorConverter $colorConverter,
 		ImageProcessor $imageProcessor,
-		LanguageToFontInterface $languageToFont
+		LanguageToFontInterface $languageToFont,
+		LinkResolver $linkResolver
 	) {
 
 		$this->mpdf = $mpdf;
@@ -114,6 +121,7 @@ abstract class Tag
 		$this->colorConverter = $colorConverter;
 		$this->imageProcessor = $imageProcessor;
 		$this->languageToFont = $languageToFont;
+		$this->linkResolver = $linkResolver;
 	}
 
 	public function getTagName()

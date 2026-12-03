@@ -358,6 +358,7 @@ Bugfixes
 ### Links, annotations and attachments
 
 * A link was treated as external only if its address had a dot, so a link to `http://localhost/` was not. Links are now classed by their scheme. [#8]
+* An image or `<meter>` inside a link to an address without a dot, such as `tel:0123456789` or `http://localhost/`, went to the top of page 1 instead of opening it: the scheme check above covered only the link's text. The check now also knows `ftp:` and `ftps:`, so a link to `ftp://localhost/` opens it. [mpdf/mpdf#2115]
 * Internal links had no usable `/Border` entry, so poppler-based viewers such as Evince and Okular drew a box around each one. [#68] [#69]
 * Annotations in an HTML header or footer were lost. They are now written on each page the header or footer is drawn on. [#410] [#418]
 * With `forcePortraitHeaders`, a link in a rotated header or footer sat about 110mm away from its text. [#428]
@@ -567,6 +568,7 @@ These changes do not change output.
 [mpdf/mpdf#2046]: https://github.com/mpdf/mpdf/issues/2046
 [mpdf/mpdf#2053]: https://github.com/mpdf/mpdf/issues/2053
 [mpdf/mpdf#2101]: https://github.com/mpdf/mpdf/issues/2101
+[mpdf/mpdf#2115]: https://github.com/mpdf/mpdf/issues/2115
 [mpdf/mpdf#2135]: https://github.com/mpdf/mpdf/issues/2135
 [mpdf/mpdf#2136]: https://github.com/mpdf/mpdf/issues/2136
 [mpdf/mpdf#2142]: https://github.com/mpdf/mpdf/issues/2142
