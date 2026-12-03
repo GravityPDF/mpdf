@@ -81,4 +81,17 @@ class AttributeWhitespaceTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$this->assertSame('<p   title="a   b" class=\'c   d\'> e f </p><pre>g   h</pre>', $mpdf->AdjustHTML($html));
 	}
 
+	/**
+	 * A tag ends at its first ">", as WriteHTML() reads it, so the text it draws after a quote never closed, or after a
+	 * ">" inside a value, is still collapsed
+	 */
+	public function testTextAfterAMalformedTagIsCollapsed()
+	{
+		$mpdf = new Mpdf(['mode' => 'c']);
+
+		$html = '<p title="x>Hello     world</p><p class="a">Next</p><p title="a >   b">c   d</p>';
+
+		$this->assertSame('<p title="x>Hello world</p><p class="a">Next</p><p title="a > b">c d</p>', $mpdf->AdjustHTML($html));
+	}
+
 }
