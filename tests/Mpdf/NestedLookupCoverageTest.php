@@ -137,13 +137,15 @@ class NestedLookupCoverageTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCas
 	/**
 	 * The anudatta is the same the other way: its own record drops it below the letter, where the
 	 * first subtable's put it on the baseline.
+	 *
+	 * Only the vertical is asserted. The horizontal shift it also gets comes from a NULL mark-to-base
+	 * anchor on the KA read as an anchor (GravityPDF/mpdf#959), not from this lookup.
 	 */
 	public function testTheSecondMarkOfTheSameSubtableIsPositionedByItToo()
 	{
-		$this->assertSame(
-			['BaseWidth' => 622, 'XPlacement' => 255, 'YPlacement' => -355, 'XAdvanceL' => 255, 'XAdvanceR' => 255],
-			$this->markPosition(self::ANUDATTA)
-		);
+		$position = $this->markPosition(self::ANUDATTA);
+
+		$this->assertSame(-355, $position['YPlacement']);
 	}
 
 	/**

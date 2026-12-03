@@ -1636,8 +1636,8 @@ class Otl
 
 	function _applyGSUBsubtable($lookupID, $subtable, $ptr, $currGlyph, $currGID, $subtable_offset, $Type, $Flag, $MarkFilteringSet, $LuCoverage, $level, $currentTag, $is_old_spec, $tagInt)
 	{
-		// A glyph a matched context hands to a nested lookup was tested against the context's
-		// Coverages, not this subtable's, and every handler below indexes this one unchecked
+		// A matched context hands its nested lookups glyphs tested against its own Coverages, not
+		// this subtable's, and every handler below indexes this one unchecked
 		if (!isset($LuCoverage[$currGID])) {
 			return 0;
 		}
@@ -3301,7 +3301,7 @@ class Otl
 
 	private function _applyGPOSsubtable($lookupID, $subtable, $ptr, $currGlyph, $currGID, $subtable_offset, $Type, $Flag, $MarkFilteringSet, $LuCoverage, $tag, $level, $is_old_spec)
 	{
-		// The same test _applyGSUBsubtable makes, for the same reason
+		// A nested lookup can be handed a glyph this subtable does not cover, as in _applyGSUBsubtable
 		if (!isset($LuCoverage[$currGID])) {
 			return 0;
 		}
