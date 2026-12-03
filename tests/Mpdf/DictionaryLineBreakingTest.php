@@ -114,11 +114,11 @@ class DictionaryLineBreakingTest extends \Yoast\PHPUnitPolyfills\TestCases\TestC
 	 */
 	public function testNoMarkerIsDrawnWhenTheDictionaryIsTurnedOff()
 	{
-		$mpdf = new TextRecordingMpdf(['mode' => 'utf-8', 'useDictionaryLBR' => false]);
-		$mpdf->WriteHTML('<p style="font-family: garuda">' . str_repeat(self::THAI_WITH_FULL_STOP . ' ', 20) . '</p>');
-		$mpdf->Output('', 'S');
+		$this->mpdf = new TextRecordingMpdf(['mode' => 'utf-8', 'useDictionaryLBR' => false]);
+		$this->mpdf->WriteHTML('<p style="font-family: garuda">' . str_repeat(self::THAI_WITH_FULL_STOP . ' ', 20) . '</p>');
+		$this->mpdf->Output('', 'S');
 
-		$this->assertStringNotContainsString(self::ZWSP, implode('', $mpdf->drawnText));
+		$this->assertStringNotContainsString(self::ZWSP, implode('', $this->mpdf->drawnText));
 	}
 
 }
