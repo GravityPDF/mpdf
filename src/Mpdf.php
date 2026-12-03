@@ -27403,7 +27403,8 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		// Converts < to &lt; when not a tag
 		$html = preg_replace('/<([^!\/a-zA-Z_:])/i', '&lt;\\1', $html); // mPDF 5.7.3
-		$html = preg_replace("/[ ]+/", ' ', $html);
+		// Spaces are collapsed only outside tags, so an attribute value keeps its own, as value="a   b" does in a browser
+		$html = HtmlTags::replaceOutsideTags($html, '[ ]{2,}', ' ');
 
 		$html = preg_replace('/\/li>\s+<\/(u|o)l/i', '/li></\\1l', $html);
 		$html = preg_replace('/\/(u|o)l>\s+<\/li/i', '/\\1l></li', $html);
