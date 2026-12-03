@@ -435,6 +435,7 @@ Bugfixes
 * Core-font text is held in Windows-1252 but was decoded as UTF-8 when given bidi data, which dropped some bytes such as a lone `0xA0`. [#383]
 * debugfont mode read the wrong byte offsets in `hhea`, `post` and `maxp`. [mpdf/mpdf#2053] [#23]
 * Sun-ExtA and Sun-ExtB could not be loaded as web fonts: Chromium and Firefox rejected both for their malformed vertical metrics. `vhea`, `vmtx`, `VORG` and Sun-ExtB's stale `DSIG` are removed, as are the substitutions in Sun-ExtA's GSUB that name glyphs it does not have. PDFs using them look the same. [#881]
+* `{PAGENO}`, `{nbpg}` and `{nb}` in body text set in a SIP or SMP font, such as FreeMono or Sun-ExtB, were printed as written instead of as page numbers. They are now replaced in that text too, including where letter spacing or justification draws each character on its own. [mpdf/mpdf#2192]
 
 ### Text shaping: general
 
@@ -574,6 +575,7 @@ These changes do not change output.
 [mpdf/mpdf#2154]: https://github.com/mpdf/mpdf/issues/2154
 [mpdf/mpdf#2161]: https://github.com/mpdf/mpdf/issues/2161
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
+[mpdf/mpdf#2192]: https://github.com/mpdf/mpdf/issues/2192
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
