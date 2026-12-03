@@ -65,6 +65,13 @@ class PartialRowBordersSnapshotTest extends Snapshot
 			<tr style="border-left: 1.6mm solid #2040c0; border-right: 1.6mm solid #2040c0"><td>One</td><td>Two</td><td>Three</td></tr>
 			<tr><td>Four</td><td>Five</td><td>Six</td></tr>
 		</table>
+
+		<p class="note">The first row sets a thick blue top border and the second a thick blue bottom border,
+			and nothing else. Both are drawn across every cell; they used to be left out.</p>
+		<table>
+			<tr style="border-top: 1.6mm solid #2040c0"><td>One</td><td>Two</td><td>Three</td></tr>
+			<tr style="border-bottom: 1.6mm solid #2040c0"><td>Four</td><td>Five</td><td>Six</td></tr>
+		</table>
 		<?php
 		$html = ob_get_clean();
 

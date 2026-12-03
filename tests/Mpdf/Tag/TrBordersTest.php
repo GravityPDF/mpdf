@@ -61,14 +61,27 @@ class TrBordersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * How many times the stroke colour is set to the red the row borders use
+	 * How many segments are stroked in the red the row borders use; one colour change can cover several strokes
 	 *
 	 * @param string $pdf
 	 * @return int
 	 */
 	private function redSegments($pdf)
 	{
-		return substr_count($pdf, '1.000 0.000 0.000 RG');
+		$matches = [];
+		preg_match_all('/([\d.]+ [\d.]+ [\d.]+) RG|[\d.]+ [\d.]+ m [\d.]+ [\d.]+ l S/', $pdf, $matches, PREG_SET_ORDER);
+
+		$red = 0;
+		$colour = '';
+		foreach ($matches as $match) {
+			if (!empty($match[1])) {
+				$colour = $match[1];
+			} elseif ($colour === '1.000 0.000 0.000') {
+				$red++;
+			}
+		}
+
+		return $red;
 	}
 
 	/**
@@ -141,6 +154,34 @@ class TrBordersTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			count($this->segments($this->render(''))),
 			count($this->segments($this->render('border-right: 2px solid #ff0000')))
 		);
+	}
+
+	/**
+	 * Td::open() applied a row's borders only when the row also set a left one, so a top or bottom border on its own
+	 * was dropped
+	 *
+	 * @dataProvider topAndBottomProvider
+	 *
+	 * @param string $side
+	 * @param int $segments
+	 */
+	public function testARowBorderOnTheTopOrBottomAloneIsDrawn($side, $segments)
+	{
+		$this->assertSame($segments, $this->redSegments($this->render('border-' . $side . ': 2px solid #ff0000')));
+	}
+
+	/**
+	 * The first row's sides and the red segments each draws: the bottom edge is shared with the row below, whose
+	 * cells stroke it again
+	 *
+	 * @return array[]
+	 */
+	public function topAndBottomProvider()
+	{
+		return [
+			'top' => ['top', 2],
+			'bottom' => ['bottom', 4],
+		];
 	}
 
 	/**
