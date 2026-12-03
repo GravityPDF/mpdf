@@ -138,6 +138,17 @@ class ShadowParserTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * Spaces before a comma or just inside the parentheses are dropped with the rest
+	 */
+	public function testNormalizeShadowColorsDropsEveryInnerSpace()
+	{
+		$input = '1px 1px rgba( 255 , 0 ,0, 0.5 ), 2px 2px rgb(1 ,2,3)';
+		$expected = '1px 1px rgba(255*0*0*0.5), 2px 2px rgb(1*2*3)';
+
+		$this->assertSame($expected, $this->shadowParser->normalizeShadowColors($input));
+	}
+
+	/**
 	 * Runs of spaces, tabs and newlines separate box-shadow components as one space does
 	 */
 	public function testShadowComponentsMayBeSeparatedByAnyWhitespace()
@@ -206,13 +217,29 @@ class ShadowParserTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 
 	/**
 	 * The colour has to survive the whole way to the page, not just out of the parser
+	 *
+	 * @dataProvider providerColourFunctions
+	 * @param string $colour
 	 */
-	public function testATightColourFunctionIsPaintedOnThePage()
+	public function testAColourFunctionIsPaintedOnThePage($colour)
 	{
 		$mpdf = new Mpdf();
 		$mpdf->compress = false;
-		$mpdf->WriteHTML('<div style="width: 40mm; height: 20mm; box-shadow: 5mm 5mm 2mm rgba(255,0,0,0.5)">x</div>');
+		$mpdf->WriteHTML('<div style="width: 40mm; height: 20mm; box-shadow: 5mm 5mm 2mm ' . $colour . '">x</div>');
 
 		$this->assertStringContainsString('1.000 0.000 0.000 rg', $mpdf->Output('', 'S'));
+	}
+
+	/**
+	 * Red written without spaces, and padded inside its parentheses
+	 *
+	 * @return array
+	 */
+	public function providerColourFunctions()
+	{
+		return [
+			'tight' => ['rgba(255,0,0,0.5)'],
+			'padded' => ['rgba( 255 , 0 , 0 , 0.5 )'],
+		];
 	}
 }

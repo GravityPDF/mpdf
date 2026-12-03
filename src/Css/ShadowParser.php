@@ -44,8 +44,8 @@ class ShadowParser
 	{
 		$c = preg_match_all('/(rgba|rgb|device-cmyka|cmyka|device-cmyk|cmyk|hsla|hsl)\(.*?\)/', $value, $x); // mPDF 5.6.05
 		for ($i = 0; $i < $c; $i++) {
-			// The separator has to go with the comma, or the component split below finds it
-			$col = preg_replace('/,\s*/', '*', $x[0][$i]);
+			// Whitespace around the commas and inside the parentheses has to go too, or the component split below finds it
+			$col = preg_replace(['/\(\s+/', '/\s+\)/', '/\s*,\s*/'], ['(', ')', '*'], $x[0][$i]);
 			$value = str_replace($x[0][$i], $col, $value);
 		}
 
