@@ -9,14 +9,15 @@ class TableBackgroundTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	const RED = '1.000 0.000 0.000 rg';
 
 	/**
-	 * Every rectangle filled red, in order, including any drawn more than once
+	 * Every rectangle filled red, in order, including any drawn more than once; a translucent fill sets its
+	 * alpha state between the colour and the rectangle
 	 *
 	 * @param string $pdf
 	 * @return string[]
 	 */
 	private function redRectangles($pdf)
 	{
-		preg_match_all('/' . preg_quote(self::RED, '/') . '\n([\d.\- ]+) re f/', $pdf, $matches);
+		preg_match_all('/' . preg_quote(self::RED, '/') . '\n(?:\/GS\d+ gs\n)?([\d.\- ]+) re f/', $pdf, $matches);
 
 		return $matches[1];
 	}
@@ -30,12 +31,9 @@ class TableBackgroundTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	 */
 	private function document($before, $after)
 	{
-		return str_repeat('<p>Before</p>', $before)
+		return $this->filler($before)
 			. '<table><tr><td>Normal table cell</td></tr></table>'
-			. '<div style="page-break-inside: avoid">'
-			. '<table><tr><td bgcolor="red">Red table cell</td></tr></table>'
-			. str_repeat('<p>After</p>', $after)
-			. '</div>';
+			. $this->keptBlock($after, '<table><tr><td bgcolor="red">Red table cell</td></tr></table>');
 	}
 
 	/**
@@ -47,10 +45,8 @@ class TableBackgroundTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$pdf = $this->render($this->document(20, 10));
 		$pages = $this->pages($pdf);
 
-		$this->assertCount(1, $this->redRectangles($pdf));
 		$this->assertCount(2, $pages);
-		$this->assertStringNotContainsString(self::RED, $pages[0]);
-		$this->assertStringContainsString(self::RED, $pages[1]);
+		$this->assertOnlyOnPage(1, 1, self::RED, $pages, 'the red table background');
 		$this->assertStringContainsString('Red table cell', $pages[1]);
 	}
 
@@ -98,10 +94,8 @@ class TableBackgroundTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$alone = $this->render($table);
 		$preceded = $this->render('<table><tr><td>Plain table cell</td></tr></table>' . $table);
 
-		$translucentFill = '/1\.000 0\.000 0\.000 rg\n\/GS\d+ gs\n[\d.\- ]+ re f/';
-
-		$this->assertSame(1, preg_match_all($translucentFill, $alone));
-		$this->assertSame(1, preg_match_all($translucentFill, $preceded));
+		$this->assertCount(1, $this->redRectangles($alone));
+		$this->assertCount(1, $this->redRectangles($preceded));
 	}
 
 	/**
@@ -114,7 +108,7 @@ class TableBackgroundTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			. '<table rotate="90"><tr><td bgcolor="red">Rotated red table cell</td></tr></table>'
 			. '</div>';
 
-		$this->assertSame(1, substr_count($this->render($html), self::RED));
+		$this->assertCount(1, $this->redRectangles($this->render($html)));
 	}
 
 	/**
