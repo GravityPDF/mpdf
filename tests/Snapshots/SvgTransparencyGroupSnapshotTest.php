@@ -71,6 +71,12 @@ class SvgTransparencyGroupSnapshotTest extends Snapshot
 			}
 		}
 
+		$opaque = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="50"><rect width="300" height="50" fill="#14386b" /><rect x="10" y="10" width="280" height="30" fill="#d02020" /></svg>';
+		$html .= '<h2>Opaque, painted translucent, keeping its transparency group</h2>'
+			. '<p>An &lt;img&gt; with opacity 0.4: a pale red bar on a pale blue one, with no blue showing through the red.</p>'
+			. '<img src="data:image/svg+xml;base64,' . base64_encode($opaque) . '" style="opacity: 0.4" />'
+			. '<table><tr><td>Drawn after the SVG</td></tr></table>';
+
 		$this->mpdf = $this->createMpdf();
 		$this->mpdf->WriteHTML($html);
 	}

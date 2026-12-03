@@ -720,6 +720,14 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	var $directionality;
 
 	var $extgstates = []; // Used for alpha channel - Transparency (Watermark)
+
+	/**
+	 * Whether what is painted now is translucent: the alpha last set in the content stream is below 1, or blends
+	 *
+	 * @var bool
+	 */
+	var $paintingTranslucent = false;
+
 	var $mgl;
 	var $mgt;
 	var $mgr;
@@ -2521,6 +2529,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if ($return) {
 			return sprintf('/GS%d gs', $gs);
 		} else {
+			$this->paintingTranslucent = $alpha < 1 || $bm !== 'Normal';
 			$this->writer->write(sprintf('/GS%d gs', $gs));
 		}
 	}
@@ -8323,6 +8332,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 						$outstring = sprintf("q " . $pre . "%.3F 0 0 %.3F %.3F %.3F cm " . $gradmask . "/I%d Do Q", $obiw * Mpdf::SCALE, $obih * Mpdf::SCALE, $objattr['INNER-X'] * Mpdf::SCALE, ($this->h - ($objattr['INNER-Y'] + $obih )) * Mpdf::SCALE, $objattr['ID']); // mPDF 5.7.3 TRANSFORMS
 					}
 				}
+				$this->imageProcessor->formPainted($objattr['file']);
 				$this->writer->write($outstring);
 				// LINK
 				if (isset($objattr['link'])) {
@@ -9988,6 +9998,9 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 		if (!$info) {
 			return false;
+		}
+		if ($paint) {
+			$this->imageProcessor->formPainted($file);
 		}
 		// Automatic width and height calculation if needed
 		if ($w == 0 and $h == 0) {
@@ -11791,13 +11804,18 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		if ($this->watermarkImgBehind) {
 			$this->watermarkImgAlpha = $this->SetAlpha($alpha, 'Normal', true);
+			// The alpha goes in with the image rather than into the stream, so it is noted here for Image()
+			$paintingTranslucent = $this->paintingTranslucent;
+			$this->paintingTranslucent = $this->allowedAlpha($alpha) < 1;
 		} else {
 			$this->SetAlpha($alpha, $this->watermarkImgAlphaBlend);
 		}
 
 		$this->Image($src, 0, 0, 0, 0, '', '', true, true, true);
 
-		if (!$this->watermarkImgBehind) {
+		if ($this->watermarkImgBehind) {
+			$this->paintingTranslucent = $paintingTranslucent;
+		} else {
 			$this->SetAlpha(1);
 		}
 	}
