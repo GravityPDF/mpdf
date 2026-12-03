@@ -22221,7 +22221,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	 * placeholder whether or not anything was put behind it: one left in place takes a copy of the next table's
 	 * backgrounds as well, so a table with no background of its own left the one after it painted twice
 	 */
-	function spendTableBackgrounds($buffer)
+	private function spendTableBackgrounds($buffer)
 	{
 		$s = $this->tableBackgrounds ? "\n" . $this->PrintTableBackgrounds() . "\n" : '';
 		$placeholder = '___TABLE___BACKGROUNDS' . $this->uniqstr;
@@ -23629,11 +23629,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 
 		if ($level == 1) {
-			// The same routing as BaseWriter::write() gave the placeholder
-			if ($this->table_rotate && !$this->processingHeader && !$this->processingFooter) {
+			// The buffer the placeholder was written to: headerbuffer wins over tablebuffer, as in BaseWriter::endPage()
+			if ($this->bufferoutput) {
+				$this->spendTableBackgrounds('headerbuffer');
+			} elseif ($this->table_rotate && !$this->processingHeader && !$this->processingFooter) {
 				$this->spendTableBackgrounds('tablebuffer');
 			} else {
-				$this->spendTableBackgrounds($this->bufferoutput ? 'headerbuffer' : 'pages');
+				$this->spendTableBackgrounds('pages');
 			}
 		}
 

@@ -98,10 +98,23 @@ class TableBackgroundTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$alone = $this->render($table);
 		$preceded = $this->render('<table><tr><td>Plain table cell</td></tr></table>' . $table);
 
-		$this->assertSame(
-			preg_match_all('/ re f/', $alone),
-			preg_match_all('/ re f/', $preceded)
-		);
+		$translucentFill = '/1\.000 0\.000 0\.000 rg\n\/GS\d+ gs\n[\d.\- ]+ re f/';
+
+		$this->assertSame(1, preg_match_all($translucentFill, $alone));
+		$this->assertSame(1, preg_match_all($translucentFill, $preceded));
+	}
+
+	/**
+	 * A fixed or absolute block is written to headerbuffer, so a rotated table in it put its placeholder
+	 * there too; its backgrounds were looked for in tablebuffer and thrown away
+	 */
+	public function testARotatedTableInAnAbsoluteBlockKeepsItsBackground()
+	{
+		$html = '<div style="position: absolute; top: 50mm; left: 20mm; width: 150mm">'
+			. '<table rotate="90"><tr><td bgcolor="red">Rotated red table cell</td></tr></table>'
+			. '</div>';
+
+		$this->assertSame(1, substr_count($this->render($html), self::RED));
 	}
 
 	/**
