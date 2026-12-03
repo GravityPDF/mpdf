@@ -135,6 +135,20 @@ class ImageProcessor implements \Psr\Log\LoggerAwareInterface
 		$this->failedImages = [];
 	}
 
+	/**
+	 * Keeps the transparency group on a form object painted while the content stream is translucent. The group makes
+	 * the picture fade as a whole: without one each shape fades on its own, and the picture's own graphics states
+	 * put the alpha back to 1
+	 *
+	 * @param string $file The image's key, as getImage() leaves it; raster images are ignored
+	 */
+	public function formPainted($file)
+	{
+		if ($this->mpdf->paintingTranslucent && isset($this->mpdf->formobjects[$file])) {
+			$this->mpdf->formobjects[$file]['transparency'] = true;
+		}
+	}
+
 	public function getImage(&$file, $firstTime = true, $allowvector = true, $orig_srcpath = false, $interpolation = false)
 	{
 		// mPDF 6

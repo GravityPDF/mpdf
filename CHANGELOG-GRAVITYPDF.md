@@ -340,6 +340,7 @@ Bugfixes
 * An SVG `<use>` of a `<g>` holding another `<g>` drew only what came before the inner `</g>`, and left the markup after it unbalanced. The referenced element now ends at the end tag that closes it, however deeply elements of its name nest inside it. [#790] [#796]
 * An `<svg>` nested in an SVG ignored its `x`, `y`, `width` and `height`, and its `viewBox` rescaled the whole outer SVG, changing the picture's size. It now sets up a viewport of its own: moved by `x` and `y`, clipped to its size unless `overflow` is `visible`, with its `viewBox` fitted in as `preserveAspectRatio` says. [#785] [#793]
 * An SVG whose `width` and `height` were not the shape of its `viewBox` came out the `viewBox`'s shape, sized from `width` alone: a 200×100 SVG with `viewBox="0 0 10 10"` was drawn 200×200. It now takes its `width` and `height`, with the `viewBox` fitted in as `preserveAspectRatio` says. [#792] [#799]
+* Content drawn after an SVG image could go missing when the PDF was printed from macOS. Every SVG and WMF image was written with a transparency group, which some renderers mishandle; one now has a group only when it paints something translucent or is painted translucent, as an `<img>` with `opacity` or a watermark is. [mpdf/mpdf#2232]
 
 ### Forms
 
@@ -581,6 +582,8 @@ These changes do not change output.
 [mpdf/mpdf#2192]: https://github.com/mpdf/mpdf/issues/2192
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
+[mpdf/mpdf#2232]: https://github.com/mpdf/mpdf/issues/2232
+[mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214
 [mpdf/mpdf#2231]: https://github.com/mpdf/mpdf/pull/2231
 [mpdf/mpdf#2233]: https://github.com/mpdf/mpdf/pull/2233

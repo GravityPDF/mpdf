@@ -1390,7 +1390,6 @@ endobj
 18 0 obj
 <</Type /XObject
 /Subtype /Form
-/Group 19 0 R
 /BBox [0 0 226.84310018904 -34.026465028355]
 /Resources 2 0 R
 /Length 124>>
@@ -1399,11 +1398,6 @@ q 1 0 0 1 0.00 0 cm q 0.000 g BT  /F4 21.172 Tf  /GS1 gs  0 Tr 0.000 0.000 0.000
  Q
 
 endstream
-endobj
-19 0 obj
-<</Type /Group
-/S /Transparency
->>
 endobj
 2 0 obj
 <</ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
@@ -1423,134 +1417,134 @@ endobj
 >>
 >>
 endobj
-20 0 obj
+19 0 obj
 <</Title (þÿ m P D F)
-/Parent 33 0 R
-/First 21 0 R
-/Last 21 0 R
+/Parent 32 0 R
+/First 20 0 R
+/Last 20 0 R
 /Dest [3 0 R /XYZ 0 796.190 null]
 /Count 0>>
 endobj
-21 0 obj
+20 0 obj
 <</Title (þÿ A   z e r o - w i d t h   s p a c e   i n   c o r e   f o n t s)
-/Parent 20 0 R
-/First 22 0 R
-/Last 32 0 R
+/Parent 19 0 R
+/First 21 0 R
+/Last 31 0 R
 /Dest [3 0 R /XYZ 0 752.619 null]
 /Count 0>>
 endobj
-22 0 obj
+21 0 obj
 <</Title (þÿ T w o   l o n g   w o r d s)
-/Parent 21 0 R
-/Next 23 0 R
+/Parent 20 0 R
+/Next 22 0 R
 /Dest [3 0 R /XYZ 0 664.309 null]
 /Count 0>>
 endobj
-23 0 obj
+22 0 obj
 <</Title (þÿ A   p a t h   w i t h   a   b r e a k   a f t e r   e v e r y   s l a s h)
-/Parent 21 0 R
-/Prev 22 0 R
-/Next 24 0 R
+/Parent 20 0 R
+/Prev 21 0 R
+/Next 23 0 R
 /Dest [3 0 R /XYZ 0 493.310 null]
 /Count 0>>
 endobj
-24 0 obj
+23 0 obj
 <</Title (þÿ N o   w i d t h   o f   i t s   o w n)
-/Parent 21 0 R
-/Prev 23 0 R
-/Next 25 0 R
+/Parent 20 0 R
+/Prev 22 0 R
+/Next 24 0 R
 /Dest [3 0 R /XYZ 0 309.839 null]
 /Count 0>>
 endobj
-25 0 obj
+24 0 obj
 <</Title (þÿ J u s t i f i e d   t e x t)
-/Parent 21 0 R
-/Prev 24 0 R
-/Next 26 0 R
+/Parent 20 0 R
+/Prev 23 0 R
+/Next 25 0 R
 /Dest [5 0 R /XYZ 0 796.334 null]
 /Count 0>>
 endobj
-26 0 obj
+25 0 obj
 <</Title (þÿ B e s i d e   a   s o f t   h y p h e n   a n d   a   n o - b r e a k   s p a c e)
-/Parent 21 0 R
-/Prev 25 0 R
-/Next 27 0 R
+/Parent 20 0 R
+/Prev 24 0 R
+/Next 26 0 R
 /Dest [5 0 R /XYZ 0 611.340 null]
 /Count 0>>
 endobj
-27 0 obj
+26 0 obj
 <</Title (þÿ I n   a   t a b l e)
-/Parent 21 0 R
-/Prev 26 0 R
-/Next 28 0 R
+/Parent 20 0 R
+/Prev 25 0 R
+/Next 27 0 R
 /Dest [5 0 R /XYZ 0 441.863 null]
 /Count 0>>
 endobj
-28 0 obj
+27 0 obj
 <</Title (þÿ I n   a   l i s t)
-/Parent 21 0 R
-/Prev 27 0 R
-/Next 29 0 R
+/Parent 20 0 R
+/Prev 26 0 R
+/Next 28 0 R
 /Dest [5 0 R /XYZ 0 325.432 null]
 /Count 0>>
 endobj
-29 0 obj
+28 0 obj
 <</Title (þÿ H e a d i n g)
-/Parent 21 0 R
-/Prev 28 0 R
-/Next 30 0 R
+/Parent 20 0 R
+/Prev 27 0 R
+/Next 29 0 R
 /Dest [5 0 R /XYZ 0 231.173 null]
 /Count 0>>
 endobj
-30 0 obj
+29 0 obj
 <</Title (þÿ A   u n i t   s e p a r a t o r   i n   t h e   s o u r c e)
-/Parent 21 0 R
-/Prev 29 0 R
-/Next 31 0 R
+/Parent 20 0 R
+/Prev 28 0 R
+/Next 30 0 R
 /Dest [5 0 R /XYZ 0 175.621 null]
 /Count 0>>
 endobj
-31 0 obj
+30 0 obj
 <</Title (þÿ I n   f o r m   f i e l d s)
-/Parent 21 0 R
-/Prev 30 0 R
-/Next 32 0 R
+/Parent 20 0 R
+/Prev 29 0 R
+/Next 31 0 R
 /Dest [7 0 R /XYZ 0 796.334 null]
 /Count 0>>
 endobj
-32 0 obj
+31 0 obj
 <</Title (þÿ W r i t t e n   d i r e c t l y)
-/Parent 21 0 R
-/Prev 31 0 R
+/Parent 20 0 R
+/Prev 30 0 R
 /Dest [9 0 R /XYZ 0 796.334 null]
 /Count 0>>
 endobj
-33 0 obj
-<</Type /BMoutlines /First 20 0 R
-/Last 20 0 R>>
+32 0 obj
+<</Type /BMoutlines /First 19 0 R
+/Last 19 0 R>>
 endobj
-34 0 obj
+33 0 obj
 <<
 /Producer (þÿ m P D F)
 /CreationDate (D:20000101000000+00'00')
 /ModDate (D:20000101000000+00'00')
 >>
 endobj
-35 0 obj
+34 0 obj
 <<
 /Type /Catalog
 /Pages 1 0 R
 /OpenAction [3 0 R /XYZ null null 1]
 /PageLayout /OneColumn
-/Outlines 33 0 R
+/Outlines 32 0 R
 /PageMode /UseOutlines
 >>
 endobj
 xref
-0 36
+0 35
 0000000000 65535 f 
 0000024611 00000 n 
-0000025666 00000 n 
+0000025601 00000 n 
 0000000015 00000 n 
 0000000223 00000 n 
 0000010133 00000 n 
@@ -1567,30 +1561,29 @@ xref
 0000025143 00000 n 
 0000025240 00000 n 
 0000025335 00000 n 
-0000025615 00000 n 
-0000025867 00000 n 
-0000025992 00000 n 
-0000026173 00000 n 
-0000026304 00000 n 
-0000026494 00000 n 
-0000026648 00000 n 
-0000026792 00000 n 
-0000026990 00000 n 
-0000027126 00000 n 
-0000027260 00000 n 
-0000027390 00000 n 
-0000027566 00000 n 
-0000027710 00000 n 
+0000025802 00000 n 
+0000025927 00000 n 
+0000026108 00000 n 
+0000026239 00000 n 
+0000026429 00000 n 
+0000026583 00000 n 
+0000026727 00000 n 
+0000026925 00000 n 
+0000027061 00000 n 
+0000027195 00000 n 
+0000027325 00000 n 
+0000027501 00000 n 
+0000027645 00000 n 
+0000027780 00000 n 
 0000027845 00000 n 
-0000027910 00000 n 
-0000028030 00000 n 
+0000027965 00000 n 
 trailer
 <<
-/Size 36
-/Root 35 0 R
-/Info 34 0 R
-/ID [<97ca16c183abe582b350e3f0f236585e> <97ca16c183abe582b350e3f0f236585e>]
+/Size 35
+/Root 34 0 R
+/Info 33 0 R
+/ID [<65710fb3af627b4d9d1d42df778cc0d8> <65710fb3af627b4d9d1d42df778cc0d8>]
 >>
 startxref
-28180
+28115
 %%EOF
