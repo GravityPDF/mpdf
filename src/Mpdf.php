@@ -27964,6 +27964,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	{
 		$codes = '';
 		foreach ($this->UTF8StringToArray($text, false) as $c) {
+			// The missing glyph, as UTF8toSubset() draws it
+			if (!$this->_charDefined($font['cw'], $c)) {
+				$c = 0;
+			}
+
 			$code = array_search($c, $font['subsets'][0]);
 			if ($code === false) {
 				foreach ($font['subsets'] as $subset) {
