@@ -36,6 +36,9 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$this->documentRoot = isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : null;
 
 		$this->mpdf = new Mpdf();
+		$this->mpdf->basepathIsLocal = true;
+		$this->mpdf->basepath = 'https://assets.test/';
+		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
 
 		$this->assetFetcher = $this->getMockBuilder(AssetFetcher::class)
 			->disableOriginalConstructor()
@@ -58,14 +61,10 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * With a base path that isn't local, a stylesheet refused at its resolved path is still looked for under the
-	 * document root
+	 * With a local base path, a stylesheet refused at its resolved path is still looked for under the document root
 	 */
 	public function testARefusedStylesheetIsStillLookedForUnderTheDocumentRoot()
 	{
-		$this->mpdf->basepathIsLocal = false;
-		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
-
 		$this->assetFetcher->expects($this->exactly(2))
 			->method('fetchDataFromPath')
 			->willReturnCallback(function ($path) {
@@ -105,14 +104,10 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * With a base path that isn't local, a stylesheet missing at its resolved path is looked for under the document
-	 * root
+	 * With a local base path, a stylesheet missing at its resolved path is looked for under the document root
 	 */
 	public function testLoadStylesheetRetry()
 	{
-		$this->mpdf->basepathIsLocal = false;
-		$_SERVER['DOCUMENT_ROOT'] = '/srv/site';
-
 		$this->assetFetcher->expects($this->exactly(2))
 			->method('fetchDataFromPath')
 			->withConsecutive(['https://assets.test/style.css'], ['/srv/site/style.css'])
@@ -122,14 +117,117 @@ class CssLoaderTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * With a local base path, a missing stylesheet is fetched once, as there's no other path to try
+	 * With a base path on another site, a stylesheet missing or refused is fetched once and never looked for under the
+	 * document root
+	 *
+	 * @dataProvider refusals
+	 *
+	 * @param bool $refused
 	 */
-	public function testAMissingStylesheetUnderALocalBasePathIsFetchedOnce()
+	public function testAStylesheetUnderARemoteBasePathIsFetchedOnce($refused)
 	{
-		$this->mpdf->basepathIsLocal = true;
-		$this->assetFetcher->expects($this->once())->method('fetchDataFromPath')->with('style.css')->willReturn('');
+		$this->mpdf->basepathIsLocal = false;
 
-		$this->assertSame('', $this->cssLoader->loadStylesheet('style.css'));
+		$fetch = $this->assetFetcher->expects($this->once())
+			->method('fetchDataFromPath')
+			->with('https://assets.test/style.css');
+
+		if ($refused) {
+			$fetch->willThrowException(new AssetFetchingException('refused'));
+		} else {
+			$fetch->willReturn('');
+		}
+
+		$this->assertSame('', $this->cssLoader->loadStylesheet('https://assets.test/style.css'));
+	}
+
+	/**
+	 * A stylesheet missing, and one refused
+	 *
+	 * @return array[]
+	 */
+	public function refusals()
+	{
+		return [
+			'missing' => [false],
+			'refused' => [true],
+		];
+	}
+
+	/**
+	 * With debug on, a stylesheet whose server answers with an error is still read from under the document root
+	 */
+	public function testAnErrorResponseWithDebugOnStillLooksUnderTheDocumentRoot()
+	{
+		$this->mpdf->debug = true;
+
+		$this->assetFetcher->expects($this->exactly(2))
+			->method('fetchDataFromPath')
+			->willReturnCallback(function ($path) {
+				if ($path === 'https://assets.test/style.css') {
+					throw new MpdfException('Non-OK HTTP response "500"');
+				}
+
+				return 'body { color: red; }';
+			});
+
+		$this->assertSame('body { color: red; }', $this->cssLoader->loadStylesheet('https://assets.test/style.css'));
+	}
+
+	/**
+	 * With debug on, the error response is still thrown when the document root has no copy either
+	 */
+	public function testAnErrorResponseWithDebugOnThrowsWhenTheDocumentRootHasNoCopy()
+	{
+		$this->mpdf->debug = true;
+
+		$this->assetFetcher->expects($this->exactly(2))
+			->method('fetchDataFromPath')
+			->willReturnCallback(function ($path) {
+				if ($path === 'https://assets.test/style.css') {
+					throw new MpdfException('Non-OK HTTP response "500"');
+				}
+
+				return '';
+			});
+
+		$this->expectException(MpdfException::class);
+		$this->expectExceptionMessage('Non-OK HTTP response "500"');
+
+		$this->cssLoader->loadStylesheet('https://assets.test/style.css');
+	}
+
+	/**
+	 * A stylesheet that is not one of this site's .css files is fetched once, even under a local base path: one on
+	 * another host, a script, or one whose path climbs out of the document root
+	 *
+	 * @dataProvider pathsNotUnderTheDocumentRoot
+	 *
+	 * @param string $path
+	 */
+	public function testAStylesheetNotUnderTheDocumentRootIsFetchedOnce($path)
+	{
+		$this->assetFetcher->expects($this->once())
+			->method('fetchDataFromPath')
+			->with($path)
+			->willReturn('');
+
+		$this->assertSame('', $this->cssLoader->loadStylesheet($path));
+	}
+
+	/**
+	 * Stylesheet URLs with no file under the document root
+	 *
+	 * @return array[]
+	 */
+	public function pathsNotUnderTheDocumentRoot()
+	{
+		return [
+			'another host' => ['https://cdn.other.test/style.css'],
+			'script' => ['https://assets.test/style.php'],
+			'parent folder' => ['https://assets.test/css/../../style.css'],
+			'encoded parent folder' => ['https://assets.test/css/%2e%2e/%2e%2e/style.css'],
+		];
 	}
 
 	public function testExtractExternalStylesheetUrls()

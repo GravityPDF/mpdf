@@ -480,6 +480,32 @@ class Path
 	}
 
 	/**
+	 * The file under the document root that a URL on this site names, or null if it names none: it has no path, is
+	 * on another host, or climbs out of the root with ..
+	 *
+	 * @param string $url
+	 * @param string $siteHost This site's host
+	 *
+	 * @return string|null
+	 */
+	public static function documentRootPath($url, $siteHost)
+	{
+		$parts = parse_url($url);
+
+		if (!isset($parts['path']) || (isset($parts['host']) && strcasecmp($parts['host'], $siteHost) !== 0)) {
+			return null;
+		}
+
+		if (preg_match('@(^|[/\\\\])\.\.([/\\\\]|$)@', rawurldecode($parts['path']))) {
+			return null;
+		}
+
+		$local = self::normalizeLocalFilePath($url);
+
+		return $local !== $url ? $local : null;
+	}
+
+	/**
 	 * Normalize file path for local file system access.
 	 *
 	 * Converts URLs to local file paths when the base path is local.
@@ -491,6 +517,10 @@ class Path
 	public static function normalizeLocalFilePath($path)
 	{
 		$tr = parse_url($path);
+		if (!isset($tr['path'])) {
+			return $path;
+		}
+
 		$lp = __FILE__;
 		$ap = realpath($lp);
 		$ap = str_replace("\\", '/', $ap);

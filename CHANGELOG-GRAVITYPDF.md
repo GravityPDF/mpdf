@@ -313,6 +313,7 @@ Bugfixes
 * `WriteHTML()` never returned for HTML ending in a cut-off UTF-8 sequence, such as `<p>\xE2`, or holding a lead byte above `\xF4` at its end. With an error handler that returns true, most other invalid UTF-8 hung as well. All invalid UTF-8 now logs the bad bytes, replaces them and carries on, or with `debug` on throws `MpdfException` with `Invalid input characters. Did you set $mpdf->charset_in properly?`. The message `HTML contains invalid UTF-8 character(s). See log for further details` is gone. [#873]
 * Text that was only `0`, such as a table cell holding `0` or `<b>0</b>` in a line, was drawn higher or lower than the text beside it, and so was its underline. The `0` was read as no text, so its line box was ignored and its baseline worked out from the font size alone. It now sits on the same baseline as any other text. [mpdf/mpdf#2254]
 * A `list-style-type: U+` marker past `U+10FFFF`, such as `U+FFFFFFFFFFFFFFFFFF`, was drawn as `?` rather than the dash a missing glyph gets, with notices and warnings on PHP 8.6. A character reference past `U+10FFFF`, such as `&#x110000;`, dropped the paragraph holding it. Both now read as no character: the marker is a dash and the reference a `?`. [mpdf/mpdf#2231]
+* A `<link>` or `@import` stylesheet that could not be fetched was looked for under the document root only when the base path was on another site, the wrong way round. Under `<base href="https://cdn.example.com/">`, a failed `https://cdn.example.com/css/site.css` was read from `css/site.css` under `$_SERVER['DOCUMENT_ROOT']` on the server making the PDF, while a stylesheet on the site's own host was not looked for there. As in mPDF 8.2, the document root now stands in only under a base path on this site, and only for a `.css` file on this site's host whose path does not climb out of the root with `..`. With `debug` on, an error response no longer stops the document root being tried. A stylesheet URL with no path, such as `https://example.com`, no longer raises an undefined-key warning. [mpdf/mpdf#2244]
 
 ### Images and SVG
 
@@ -589,6 +590,7 @@ These changes do not change output.
 [mpdf/mpdf#2233]: https://github.com/mpdf/mpdf/pull/2233
 [mpdf/mpdf#2240]: https://github.com/mpdf/mpdf/issues/2240
 [mpdf/mpdf#2242]: https://github.com/mpdf/mpdf/pull/2242
+[mpdf/mpdf#2244]: https://github.com/mpdf/mpdf/issues/2244
 [mpdf/mpdf#2253]: https://github.com/mpdf/mpdf/pull/2253
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
