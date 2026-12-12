@@ -103,4 +103,29 @@ class Tags
 		return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
 	}
 
+	/**
+	 * Replaces what the given pattern matches outside tags: any tag the pattern does not match from its "<" is skipped
+	 * whole, so nothing inside an attribute value is replaced. A tag ends at its first ">", as WriteHTML() reads it, so
+	 * a ">" inside a quoted value, or a quote never closed, leaves what follows as text, as WriteHTML() draws it.
+	 * Comments are not skipped
+	 *
+	 * @param string $html
+	 * @param string $pattern Without delimiters or backtracking verbs such as (*SKIP). Its groups keep their numbers
+	 * @param string $replacement As preg_replace() takes it
+	 * @param string $modifiers
+	 *
+	 * @return string|null Null when the pattern fails, as preg_replace() returns it
+	 */
+	public static function replaceOutsideTags($html, $pattern, $replacement, $modifiers = '')
+	{
+		// A plain search stops at the first match, and saves stepping over every tag when there is none
+		if (!preg_match('/' . $pattern . '/' . $modifiers, $html)) {
+			return $html;
+		}
+
+		$otherTag = '<[^>]*+>(*SKIP)(*FAIL)';
+
+		return preg_replace('/(?:' . $pattern . ')|' . $otherTag . '/' . $modifiers, $replacement, $html);
+	}
+
 }

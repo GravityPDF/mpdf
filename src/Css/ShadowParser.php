@@ -96,7 +96,7 @@ class ShadowParser
 			$s = preg_replace('/\s*inset\s*/', '', $s);
 		}
 
-		$p = explode(' ', trim($s));
+		$p = preg_split('/\s+/', trim($s));
 		if (isset($p[0])) {
 			$parentWidth = 0;
 			if (isset($this->mpdf->blk[$this->mpdf->blklvl - 1]['inner_width'])) {
@@ -226,7 +226,7 @@ class ShadowParser
 	protected function parseSingleTextShadow($s)
 	{
 		$textShadow = ['blur' => 0];
-		$p = explode(' ', trim($s));
+		$p = preg_split('/\s+/', trim($s));
 
 		if (isset($p[0])) {
 			$textShadow['x'] = $this->sizeConverter->convert(
