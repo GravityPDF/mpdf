@@ -337,17 +337,21 @@ class Td extends Tag
 			$table['border'] = $table['simple']['border'];
 		}
 
-		// Border set on TR (if collapsed only)
-		if (!$table['borders_separate'] && !$this->mpdf->simpleTables && isset($table['trborder-left'][$this->mpdf->row])) {
-			if ($this->mpdf->col == 0) {
+		// Border set on TR (if collapsed only), on each side it sets
+		if (!$table['borders_separate'] && !$this->mpdf->simpleTables) {
+			if ($this->mpdf->col == 0 && isset($table['trborder-left'][$this->mpdf->row])) {
 				$left = $this->mpdf->border_details($table['trborder-left'][$this->mpdf->row]);
 				$c['border_details']['L'] = $left;
 				$this->mpdf->setBorder($c['border'], Border::LEFT, $c['border_details']['L']['s']);
 			}
-			$c['border_details']['B'] = $this->mpdf->border_details($table['trborder-bottom'][$this->mpdf->row]);
-			$this->mpdf->setBorder($c['border'], Border::BOTTOM, $c['border_details']['B']['s']);
-			$c['border_details']['T'] = $this->mpdf->border_details($table['trborder-top'][$this->mpdf->row]);
-			$this->mpdf->setBorder($c['border'], Border::TOP, $c['border_details']['T']['s']);
+			if (isset($table['trborder-bottom'][$this->mpdf->row])) {
+				$c['border_details']['B'] = $this->mpdf->border_details($table['trborder-bottom'][$this->mpdf->row]);
+				$this->mpdf->setBorder($c['border'], Border::BOTTOM, $c['border_details']['B']['s']);
+			}
+			if (isset($table['trborder-top'][$this->mpdf->row])) {
+				$c['border_details']['T'] = $this->mpdf->border_details($table['trborder-top'][$this->mpdf->row]);
+				$this->mpdf->setBorder($c['border'], Border::TOP, $c['border_details']['T']['s']);
+			}
 		}
 
 		if ($this->mpdf->packTableData && !$this->mpdf->simpleTables) {
