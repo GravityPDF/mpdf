@@ -348,11 +348,11 @@ class Otl
 			/////////  LINE BREAKING FOR KHMER, THAI + LAO /////////////////
 			////////////////////////////////////////////////////////////////
 			// Insert U+200B at word boundaries using dictionaries
-			if ($this->mpdf->useDictionaryLBR && ($this->shaper == "K" || $this->shaper == "T" || $this->shaper == "L")) {
+			if ($this->usesWordBoundaryDictionary()) {
 				// Sets $this->OTLdata[$i]['wordend']=true at possible end of word boundaries
 				$this->seaLineBreaking();
 			} // Insert U+200B at word boundaries for Tibetan
-			elseif ($this->mpdf->useTibetanLBR && $scriptblock == Ucdn::SCRIPT_TIBETAN) {
+			elseif ($this->usesTibetanWordBoundaries($scriptblock)) {
 				// Sets $this->OTLdata[$i]['wordend']=true at possible end of word boundaries
 				$this->tibetanLineBreaking();
 			}
@@ -978,8 +978,9 @@ class Otl
 
 			// Shapers - KHMER & THAI & LAO - Replace Word boundary marker with U+200B
 			// Also TIBETAN (no shaper)
+			// Only where the line breaking above ran: it set the word ends this pass marks
 			//=======================================================
-			if (($this->shaper == "K" || $this->shaper == "T" || $this->shaper == "L") || $scriptblock == Ucdn::SCRIPT_TIBETAN) {
+			if ($this->usesWordBoundaryDictionary() || $this->usesTibetanWordBoundaries($scriptblock)) {
 				// Set up properties to insert a U+200B character
 				$newinfo = [];
 				//$newinfo[0] = array('general_category' => 1, 'bidi_type' => 14, 'group' => 'S', 'uni' => 0x200B, 'hex' => '0200B');
@@ -3010,6 +3011,29 @@ class Otl
 				$this->OTLdata[$ptr]['wordend'] = true;
 			}
 		}
+	}
+
+	/**
+	 * Whether this run is Khmer, Thai or Lao with the dictionary line breaking turned on
+	 *
+	 * @return bool
+	 */
+	private function usesWordBoundaryDictionary()
+	{
+		return $this->mpdf->useDictionaryLBR
+			&& ($this->shaper == 'K' || $this->shaper == 'T' || $this->shaper == 'L');
+	}
+
+	/**
+	 * Whether this run is Tibetan with the Tibetan line breaking turned on
+	 *
+	 * @param int $scriptblock
+	 *
+	 * @return bool
+	 */
+	private function usesTibetanWordBoundaries($scriptblock)
+	{
+		return $this->mpdf->useTibetanLBR && $scriptblock == Ucdn::SCRIPT_TIBETAN;
 	}
 
 	/**
