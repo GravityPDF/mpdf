@@ -314,6 +314,7 @@ Bugfixes
 * Text that was only `0`, such as a table cell holding `0` or `<b>0</b>` in a line, was drawn higher or lower than the text beside it, and so was its underline. The `0` was read as no text, so its line box was ignored and its baseline worked out from the font size alone. It now sits on the same baseline as any other text. [mpdf/mpdf#2254]
 * A `list-style-type: U+` marker past `U+10FFFF`, such as `U+FFFFFFFFFFFFFFFFFF`, was drawn as `?` rather than the dash a missing glyph gets, with notices and warnings on PHP 8.6. A character reference past `U+10FFFF`, such as `&#x110000;`, dropped the paragraph holding it. Both now read as no character: the marker is a dash and the reference a `?`. [mpdf/mpdf#2231]
 * A `<link>` or `@import` stylesheet that could not be fetched was looked for under the document root only when the base path was on another site, the wrong way round. Under `<base href="https://cdn.example.com/">`, a failed `https://cdn.example.com/css/site.css` was read from `css/site.css` under `$_SERVER['DOCUMENT_ROOT']` on the server making the PDF, while a stylesheet on the site's own host was not looked for there. As in mPDF 8.2, the document root now stands in only under a base path on this site, and only for a `.css` file on this site's host whose path does not climb out of the root with `..`. With `debug` on, an error response no longer stops the document root being tried. A stylesheet URL with no path, such as `https://example.com`, no longer raises an undefined-key warning. [mpdf/mpdf#2244]
+* A small table in a cell beside a `width="100%"` column was squeezed to one letter per line, and its background spread over the cells beside it. A column with a percentage width took its share of the table even when the other columns needed that room for their content. It now takes only what their minimum widths leave. A percentage share narrower than the column's own content no longer squeezes it either, so a code such as `EAN13P2` in a `width="10%"` column stays on one line. [mpdf/mpdf#2205] [mpdf/mpdf#2269]
 
 ### Images and SVG
 
@@ -582,6 +583,7 @@ These changes do not change output.
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
 [mpdf/mpdf#2192]: https://github.com/mpdf/mpdf/issues/2192
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
+[mpdf/mpdf#2205]: https://github.com/mpdf/mpdf/issues/2205
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2232]: https://github.com/mpdf/mpdf/issues/2232
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
@@ -592,6 +594,7 @@ These changes do not change output.
 [mpdf/mpdf#2242]: https://github.com/mpdf/mpdf/pull/2242
 [mpdf/mpdf#2244]: https://github.com/mpdf/mpdf/issues/2244
 [mpdf/mpdf#2253]: https://github.com/mpdf/mpdf/pull/2253
+[mpdf/mpdf#2269]: https://github.com/mpdf/mpdf/pull/2269
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
