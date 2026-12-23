@@ -902,6 +902,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	var $y; // current position in user unit for cell positioning
 
 	var $lasth; // height of last cell printed
+	var $lastObjectLineHeight; // text line height of the last line if it holds a taller object, otherwise 0
 	var $LineWidth; // line width in user unit
 
 	var $CoreFonts; // array of standard font names
@@ -1302,6 +1303,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->processingFooter = false;
 		$this->processingHeader = false;
 		$this->lasth = 0;
+		$this->lastObjectLineHeight = 0;
 		$this->FontFamily = '';
 		$this->FontStyle = '';
 		$this->FontSizePt = 9;
@@ -12486,6 +12488,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$line_stacking_shift = (isset($this->blk[$this->blklvl]['line_stacking_shift']) ? $this->blk[$this->blklvl]['line_stacking_shift'] : 'consider-shifts');
 		}
 		$boxLineHeight = $this->_computeLineheight($CSSlineheight, $fontsize);
+		$this->lastObjectLineHeight = 0;
 
 
 		// First, set a "strut" using block font at index $lineBox[-1]
@@ -12541,6 +12544,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			} elseif (isset($this->objectbuffer[$k])) {
 				$oh = $this->objectbuffer[$k]['OUTER-HEIGHT'];
 				$va = $this->objectbuffer[$k]['vertical-align'];
+
+				if ($oh > $boxLineHeight) {
+					$this->lastObjectLineHeight = $boxLineHeight;
+				}
 
 				// An image in an inline element with its own line-height: the element's box is on the line as well
 				if (isset($font[$k]['textparam']['line-height']) && $inlineStacking) {
@@ -25414,6 +25421,21 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	// ----------- COLUMNS ---------------------
 	/* -- COLUMNS -- */
 
+	/**
+	 * Height to move down by when columns start or end: the last line's height, but no more than one text line when
+	 * that line held a taller image or object, which printing the line has already moved past
+	 *
+	 * @return float
+	 */
+	private function getColumnsLineFeedHeight()
+	{
+		if ($this->lastObjectLineHeight) {
+			return min($this->lasth, $this->lastObjectLineHeight);
+		}
+
+		return $this->lasth;
+	}
+
 	function SetColumns($NbCol, $vAlign = '', $gap = 5)
 	{
 		// NbCol = number of columns
@@ -25428,7 +25450,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->ResetMargins();
 				$this->pgwidth = $this->w - $this->lMargin - $this->rMargin;
 				$this->divwidth = 0;
-				$this->Ln();
+				$this->Ln($this->getColumnsLineFeedHeight());
 			}
 			$this->ColActive = 0;
 			$this->columnbuffer = [];
@@ -25448,7 +25470,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->ResetMargins();
 			}
 			if (isset($this->y) && $this->y > $this->tMargin) {
-				$this->Ln();
+				$this->Ln($this->getColumnsLineFeedHeight());
 			}
 			$this->NbCol = $NbCol;
 			$this->ColGap = $gap;
