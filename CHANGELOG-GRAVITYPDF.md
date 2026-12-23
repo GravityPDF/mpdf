@@ -383,6 +383,7 @@ Bugfixes
 * A spot colour first used in the table of contents, or in a `page-break-inside: avoid` block that moved to the next page, was left undefined. After an index, the contents could print in the ink of a spot colour the body went on to use. [#857]
 * A `<style>` in `toc-preHTML` also applied to whatever followed an index, as well as to the table of contents. [#857]
 * A colour or image PDF/A or PDF/X does not allow went unreported when first used in the table of contents or in a `page-break-inside: avoid` block that moved to the next page, so the document was output instead of refused. [#857]
+* With a table of contents, the last page of the body lost its block backgrounds when the `<body>` had a background: a `<div>` with `background-color: red` on a grey body showed grey on the last page only. The body background was painted twice on that page, the second time over the blocks. [mpdf/mpdf#2283]
 
 ### PDF/A and PDF/X
 
@@ -593,6 +594,7 @@ These changes do not change output.
 [mpdf/mpdf#2244]: https://github.com/mpdf/mpdf/issues/2244
 [mpdf/mpdf#2253]: https://github.com/mpdf/mpdf/pull/2253
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
+[mpdf/mpdf#2283]: https://github.com/mpdf/mpdf/pull/2283
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
