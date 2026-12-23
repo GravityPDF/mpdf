@@ -314,6 +314,7 @@ Bugfixes
 * Text that was only `0`, such as a table cell holding `0` or `<b>0</b>` in a line, was drawn higher or lower than the text beside it, and so was its underline. The `0` was read as no text, so its line box was ignored and its baseline worked out from the font size alone. It now sits on the same baseline as any other text. [mpdf/mpdf#2254]
 * A `list-style-type: U+` marker past `U+10FFFF`, such as `U+FFFFFFFFFFFFFFFFFF`, was drawn as `?` rather than the dash a missing glyph gets, with notices and warnings on PHP 8.6. A character reference past `U+10FFFF`, such as `&#x110000;`, dropped the paragraph holding it. Both now read as no character: the marker is a dash and the reference a `?`. [mpdf/mpdf#2231]
 * A `<link>` or `@import` stylesheet that could not be fetched was looked for under the document root only when the base path was on another site, the wrong way round. Under `<base href="https://cdn.example.com/">`, a failed `https://cdn.example.com/css/site.css` was read from `css/site.css` under `$_SERVER['DOCUMENT_ROOT']` on the server making the PDF, while a stylesheet on the site's own host was not looked for there. As in mPDF 8.2, the document root now stands in only under a base path on this site, and only for a `.css` file on this site's host whose path does not climb out of the root with `..`. With `debug` on, an error response no longer stops the document root being tried. A stylesheet URL with no path, such as `https://example.com`, no longer raises an undefined-key warning. [mpdf/mpdf#2244]
+* With `use_kwt`, a heading kept with its table inside a float painted the background and border of the block around the floats across the whole line, hiding the float beside it. The kept heading now paints only the fills of its own float and the blocks inside it. [mpdf/mpdf#2143] [mpdf/mpdf#2290]
 
 ### Images and SVG
 
@@ -577,6 +578,7 @@ These changes do not change output.
 [mpdf/mpdf#2135]: https://github.com/mpdf/mpdf/issues/2135
 [mpdf/mpdf#2136]: https://github.com/mpdf/mpdf/issues/2136
 [mpdf/mpdf#2142]: https://github.com/mpdf/mpdf/issues/2142
+[mpdf/mpdf#2143]: https://github.com/mpdf/mpdf/issues/2143
 [mpdf/mpdf#2154]: https://github.com/mpdf/mpdf/issues/2154
 [mpdf/mpdf#2161]: https://github.com/mpdf/mpdf/issues/2161
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
@@ -593,6 +595,7 @@ These changes do not change output.
 [mpdf/mpdf#2244]: https://github.com/mpdf/mpdf/issues/2244
 [mpdf/mpdf#2253]: https://github.com/mpdf/mpdf/pull/2253
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
+[mpdf/mpdf#2290]: https://github.com/mpdf/mpdf/pull/2290
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
