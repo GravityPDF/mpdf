@@ -278,6 +278,7 @@ Bugfixes
 * Balancing columns raised a warning and drew a block's closing background past the last column. [#475] [#488]
 * Inside `<columns>`, a block with an `rgba()` or `cmyka()` background was painted fully opaque. [#482] [#498]
 * A table with a background on the table, a row or a cell, drawn first in a `<columns>` column, raised an "Undefined array key" warning. [#552] [#743]
+* A block element such as `<div>` between a `<tr>` and its first `<td>` raised `Undefined array key` and `Trying to access array offset on null` warnings. [mpdf/mpdf#1822]
 * Inside `<columns>`, a block with a border and no background raised `Undefined array key "bgcolorarray"` warnings when it held a table, one for each row and repeated header, or a block with an `rgba()` background, one for each line. A block whose background sets no colour, such as `background-color: transparent` or `background: none`, raised one inside any block with no background. [#552] [#748]
 * Ending `<columns>` raised `Undefined array key` and `Trying to access array offset on null` warnings when the content filled the earlier columns and moved on to a column that ended up with nothing in it. [mpdf/mpdf#2214]
 * In a UTF-8 document, CSS naming `chelvetica`, `ctimes` or `ccourier` did not draw in the core font. [#467] [#468]
@@ -561,6 +562,7 @@ These changes do not change output.
 [mpdf/mpdf#1707]: https://github.com/mpdf/mpdf/issues/1707
 [mpdf/mpdf#1735]: https://github.com/mpdf/mpdf/issues/1735
 [mpdf/mpdf#1775]: https://github.com/mpdf/mpdf/issues/1775
+[mpdf/mpdf#1822]: https://github.com/mpdf/mpdf/issues/1822
 [mpdf/mpdf#1831]: https://github.com/mpdf/mpdf/issues/1831
 [mpdf/mpdf#1838]: https://github.com/mpdf/mpdf/issues/1838
 [mpdf/mpdf#1888]: https://github.com/mpdf/mpdf/issues/1888
