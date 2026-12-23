@@ -51,6 +51,8 @@ class RowPageBreakTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 			'legacy mode' => [$always, ['MA' => [1], 'MB' => [2]], ['cssMode' => CssMode::LEGACY]],
 			'auto' => ['<table><tr><td>MA</td></tr><tr style="page-break-before: auto"><td>MB</td></tr></table>', ['MA' => [1], 'MB' => [1]]],
 			'avoid' => ['<table><tr><td>MA</td></tr><tr style="page-break-before: avoid"><td>MB</td></tr></table>', ['MA' => [1], 'MB' => [1]]],
+			'avoid moves rows of different heights to the next page together' => ['<table><tr><td style="height: 220mm">MA</td></tr><tr><td style="height: 30mm">MB</td></tr><tr style="page-break-before: avoid"><td style="height: 40mm">MC</td></tr><tr><td>MD</td></tr></table>', ['MA' => [1], 'MB' => [2], 'MC' => [2], 'MD' => [2]]],
+			'after: avoid moves rows of different heights to the next page together' => ['<table><tr><td style="height: 220mm">MA</td></tr><tr style="page-break-after: avoid"><td style="height: 30mm">MB</td></tr><tr><td style="height: 40mm">MC</td></tr><tr><td>MD</td></tr></table>', ['MA' => [1], 'MB' => [2], 'MC' => [2], 'MD' => [2]]],
 			'after: always beats the next row\'s avoid' => ['<table><tr style="page-break-after: always"><td>MA</td></tr><tr style="page-break-before: avoid"><td>MB</td></tr></table>', ['MA' => [1], 'MB' => [2]]],
 			'before: always beats the previous row\'s avoid' => ['<table><tr style="page-break-after: avoid"><td>MA</td></tr><tr style="page-break-before: always"><td>MB</td></tr></table>', ['MA' => [1], 'MB' => [2]]],
 			'two breaks' => ['<table><tr><td>MA</td></tr><tr style="page-break-before: always"><td>MB</td></tr><tr style="page-break-before: always"><td>MC</td></tr></table>', ['MA' => [1], 'MB' => [2], 'MC' => [3]]],
