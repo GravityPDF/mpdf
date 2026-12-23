@@ -470,6 +470,7 @@ Bugfixes
 * Sogdian Fe now joins to the letter before it, and Low Alef joins to nothing. [#94]
 * The Syriac Alaph took the wrong form. It now takes the form the font gives after DALATH or RISH, is chosen from the bases either side of it, and resolves `fin2`, `fin3` and `med2` from the joining state table. [#132] [#143] [#155] [#228] [#244] [#247] [#254]
 * Cursive joining and Transparent-Joining now come from Unicode. A letter next to a recently added character joins, and a mark that only the font knows does not break a join. [#251] [#259] [#261] [#273]
+* Justified Arabic text written with `MultiCell()` was stretched only by widening the spaces between words, never with kashida, and PHP warned of undefined array keys 0, 1 and 2. [mpdf/mpdf#2184] [mpdf/mpdf#2278]
 
 ### Text shaping: Indic, Khmer, Myanmar and Sinhala
 
@@ -580,11 +581,13 @@ These changes do not change output.
 [mpdf/mpdf#2154]: https://github.com/mpdf/mpdf/issues/2154
 [mpdf/mpdf#2161]: https://github.com/mpdf/mpdf/issues/2161
 [mpdf/mpdf#2174]: https://github.com/mpdf/mpdf/issues/2174
+[mpdf/mpdf#2184]: https://github.com/mpdf/mpdf/issues/2184
 [mpdf/mpdf#2192]: https://github.com/mpdf/mpdf/issues/2192
 [mpdf/mpdf#2197]: https://github.com/mpdf/mpdf/issues/2197
 [mpdf/mpdf#2207]: https://github.com/mpdf/mpdf/issues/2207
 [mpdf/mpdf#2232]: https://github.com/mpdf/mpdf/issues/2232
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
+[mpdf/mpdf#2278]: https://github.com/mpdf/mpdf/pull/2278
 [mpdf/mpdf#2214]: https://github.com/mpdf/mpdf/issues/2214
 [mpdf/mpdf#2231]: https://github.com/mpdf/mpdf/pull/2231
 [mpdf/mpdf#2233]: https://github.com/mpdf/mpdf/pull/2233
