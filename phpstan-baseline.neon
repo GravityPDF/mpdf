@@ -201,7 +201,7 @@ parameters:
 		-
 			message: '#^Unary operation "\-" on string results in an error\.$#'
 			identifier: unaryOp.invalid
-			count: 50
+			count: 49
 			path: src/Image/Svg.php
 
 		-
