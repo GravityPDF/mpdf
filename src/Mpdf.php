@@ -10433,7 +10433,15 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$psel = '';
 			}
 
-			list($orientation, $mgl, $mgr, $mgt, $mgb, $mgh, $mgf, $hname, $fname, $bg, $resetpagenum, $pagenumstyle, $suppress, $marks, $newformat) = $this->SetPagedMediaCSS($psel, $first, $oddEven);
+			// The orientation asked for, unless it is only the one an @page size turned the last page to, carried on.
+			// Callers that ask for nothing pass CurOrientation, so asking for that same orientation on purpose after
+			// such a page reads as no request too
+			$requestedOrientation = strtoupper(substr($orientation, 0, 1));
+			if ($this->page_box['sized'] && $requestedOrientation === $this->CurOrientation) {
+				$requestedOrientation = '';
+			}
+
+			list($orientation, $mgl, $mgr, $mgt, $mgb, $mgh, $mgf, $hname, $fname, $bg, $resetpagenum, $pagenumstyle, $suppress, $marks, $newformat) = $this->SetPagedMediaCSS($psel, $first, $oddEven, $requestedOrientation);
 
 			if ($this->mirrorMargins && ($this->page % 2 === 0)) {
 
@@ -15255,7 +15263,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	/* -- HTML-CSS -- */
 	/* -- CSS-PAGE -- */
 
-	function SetPagedMediaCSS($name, $first, $oddEven)
+	/**
+	 * @param string $name The named page, or '' for the plain @page rule
+	 * @param bool $first Whether it is the first page, which @page :first applies to
+	 * @param string $oddEven 'E' for an even page when margins are mirrored, or 'O'
+	 * @param string $requestedOrientation 'P' or 'L' for the way to turn a page with no size of its own, or '' for the
+	 *                                     document's default orientation
+	 *
+	 * @return array
+	 */
+	function SetPagedMediaCSS($name, $first, $oddEven, $requestedOrientation = '')
 	{
 		if ($oddEven == 'E') {
 			if ($this->directionality == 'rtl') {
@@ -15484,7 +15501,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		$newformat = '';
 
-
+		$sized = true;
 		if (isset($p['SHEET-SIZE']) && is_array($p['SHEET-SIZE'])) {
 			$newformat = $p['SHEET-SIZE'];
 			if ($newformat[0] > $newformat[1]) { // landscape
@@ -15524,7 +15541,8 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$outer_width_TB = 0;
 			if (!$newformat) {
 				if (strtoupper($p['SIZE']) == 'AUTO') {
-					$p['ORIENTATION'] = $this->DefOrientation;
+					$sized = false;
+					$p['ORIENTATION'] = $requestedOrientation ?: $this->DefOrientation;
 				} elseif (strtoupper($p['SIZE']) == 'LANDSCAPE') {
 					$p['ORIENTATION'] = 'L';
 				} else {
@@ -15614,6 +15632,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 		$this->page_box['outer_width_LR'] = $outer_width_LR; // Used in MARKS:crop etc.
 		$this->page_box['outer_width_TB'] = $outer_width_TB;
+		$this->page_box['sized'] = $sized;
 
 		return [$orientation, $mgl, $mgr, $mgt, $mgb, $mgh, $mgf, $header, $footer, $bg, $resetpagenum, $pagenumstyle, $suppress, $marks, $newformat];
 	}

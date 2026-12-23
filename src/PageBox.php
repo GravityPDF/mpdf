@@ -16,6 +16,8 @@ class PageBox implements \ArrayAccess
 			'outer_width_LR' => null,
 			'outer_width_TB' => null,
 			'using' => null,
+			// Whether the current page's orientation was set by an @page size or sheet-size
+			'sized' => false,
 		];
 	}
 
