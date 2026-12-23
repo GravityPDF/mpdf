@@ -2051,19 +2051,22 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		/* -- END COLUMNS -- */
 
-		// BODY Backgrounds
-		$s = '';
+		// Inserting a table of contents starts with AddPage(), which paints the last page's backgrounds itself when
+		// it is on that page. Painting them here as well would lay the body background a second time, over the block
+		// backgrounds
+		$hasToc = $this->tableOfContents->hasToc();
+		if (!$hasToc || $this->page < count($this->pages)) {
+			$s = $this->PrintBodyBackgrounds();
+			$s .= $this->PrintPageBackgrounds();
 
-		$s .= $this->PrintBodyBackgrounds();
-		$s .= $this->PrintPageBackgrounds();
+			$this->pages[$this->page] = preg_replace(
+				'/(___BACKGROUND___PATTERNS' . $this->uniqstr . ')/',
+				"\n" . $s . "\n" . '\\1',
+				$this->pages[$this->page]
+			);
 
-		$this->pages[$this->page] = preg_replace(
-			'/(___BACKGROUND___PATTERNS' . $this->uniqstr . ')/',
-			"\n" . $s . "\n" . '\\1',
-			$this->pages[$this->page]
-		);
-
-		$this->pageBackgrounds = [];
+			$this->pageBackgrounds = [];
+		}
 
 		if ($this->visibility != 'visible') {
 			$this->SetVisibility('visible');
@@ -2077,7 +2080,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->InFooter = false;
 		}
 
-		if ($this->tableOfContents->hasToc()) {
+		if ($hasToc) {
 			$this->tableOfContents->insertTOC();
 		}
 
