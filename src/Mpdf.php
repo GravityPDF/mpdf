@@ -16974,6 +16974,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	function _setBorderLine($b, $k = 1)
 	{
 		$this->SetLineWidth($b['w'] / $k);
+		// transparent converts to false, and is drawn as rgba(0,0,0,0) so it paints nothing. A colour that
+		// can't be read converts to '', and is drawn black, as a table cell's border is
+		if (!$b['c']) {
+			$b['c'] = $this->colorConverter->convert($b['c'] === false ? 'rgba(0,0,0,0)' : 0, $this->PDFAXwarnings);
+		}
 		$this->SetDColor($b['c']);
 		if ($b['c'][0] == 5) { // RGBa
 			$this->SetAlpha(ord($b['c'][4]) / 100, 'Normal', false, 'S'); // mPDF 5.7.2
