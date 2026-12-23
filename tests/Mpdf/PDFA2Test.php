@@ -124,8 +124,8 @@ class PDFA2Test extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * An SVG image names the graphics states of the pages' resource dictionary, so it carries that dictionary, and
-	 * carries a transparency group only where the document may be transparent
+	 * An SVG image names graphics states, so it carries a resource dictionary of its own, not the pages' one that
+	 * lists the form itself, and carries a transparency group only where the document may be transparent
 	 *
 	 * @dataProvider svgGroups
 	 */
@@ -134,7 +134,7 @@ class PDFA2Test extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$pdf = $this->renderPdfa($version, '<img src="' . __DIR__ . '/../data/img/demo.svg" width="40" />');
 
 		$this->assertSame(1, preg_match('/\/Subtype \/Form\n(?:.*\n)*?\/Length/', $pdf, $form));
-		$this->assertStringContainsString('/Resources 2 0 R', $form[0]);
+		$this->assertMatchesRegularExpression('/\/Resources (?!2 0 R)\d+ 0 R/', $form[0]);
 		$this->assertSame($group, strpos($form[0], '/Group') !== false);
 	}
 
