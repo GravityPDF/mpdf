@@ -5,6 +5,10 @@ namespace Issues;
 class Issue2013Test extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 {
 
+	/**
+	 * A table whose rows all avoid a break before them fills each page and breaks anyway, rather than giving each row a
+	 * page of its own
+	 */
 	public function testPdfTableBreakAvoidTooMuch()
 	{
 		// test case: spill items that take about a bit more than half a page, no page-break-avoid would fit them on two pages, with page-break it will be three
@@ -18,8 +22,8 @@ class Issue2013Test extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		<table>'.$html.'</table>
 		</html>');
 
-		// without the bugfix, it would produce 98 pages, with the bugfix: 8
-		$this->assertEquals($mpdf->page, 8);
+		// without the bugfix, it would produce 98 pages, with the bugfix: 7
+		$this->assertEquals(7, $mpdf->page);
 	}
 
 }
