@@ -7264,7 +7264,17 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	{
 		// Returns the first blocklevel that uses a bgcolor fill
 		$startfill = 0;
-		for ($i = 1; $i <= $this->blklvl; $i++) {
+		$firstLevel = 1;
+		if ($this->kwt) {
+			// Under keep-with-table, a block outside the innermost float would be filled across the whole line, over the floats beside it
+			for ($i = $this->blklvl; $i > 1; $i--) {
+				if ($this->blk[$i]['float']) {
+					$firstLevel = $i;
+					break;
+				}
+			}
+		}
+		for ($i = $firstLevel; $i <= $this->blklvl; $i++) {
 			if ($this->blk[$i]['bgcolor'] || $this->blk[$i]['border_left']['w'] || $this->blk[$i]['border_right']['w'] || $this->blk[$i]['border_top']['w'] || $this->blk[$i]['border_bottom']['w']) {
 				$startfill = $i;
 				break;
