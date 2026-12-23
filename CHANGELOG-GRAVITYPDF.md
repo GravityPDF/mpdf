@@ -364,6 +364,7 @@ Bugfixes
 * A link was treated as external only if its address had a dot, so a link to `http://localhost/` was not. Links are now classed by their scheme. [#8]
 * With `use_kwt`, a link to a named anchor or table of contents entry in a `keep-with-table` block pointed at the wrong page once a later `keep-with-table` block moved its table to the next page: the earlier destination moved with it. [mpdf/mpdf#2233]
 * An image or `<meter>` inside a link to an address without a dot, such as `tel:0123456789` or `http://localhost/`, went to the top of page 1 instead of opening it: the scheme check above covered only the link's text. The check now also knows `ftp:` and `ftps:`, so a link to `ftp://localhost/` opens it. [mpdf/mpdf#2115]
+* In a document with any Arabic, Hebrew or other right-to-left text, a link to an `<a name>` target went to the top of page 1 instead of the target: bidi processing dropped the empty piece of text carrying the target. [mpdf/mpdf#681] [mpdf/mpdf#1350] [mpdf/mpdf#2293]
 * Internal links had no usable `/Border` entry, so poppler-based viewers such as Evince and Okular drew a box around each one. [#68] [#69]
 * Annotations in an HTML header or footer were lost. They are now written on each page the header or footer is drawn on. [#410] [#418]
 * With `forcePortraitHeaders`, a link in a rotated header or footer sat about 110mm away from its text. [#428]
@@ -547,6 +548,7 @@ These changes do not change output.
 [mpdf/mpdf#134]: https://github.com/mpdf/mpdf/issues/134
 [mpdf/mpdf#312]: https://github.com/mpdf/mpdf/issues/312
 [mpdf/mpdf#318]: https://github.com/mpdf/mpdf/issues/318
+[mpdf/mpdf#681]: https://github.com/mpdf/mpdf/issues/681
 [mpdf/mpdf#747]: https://github.com/mpdf/mpdf/issues/747
 [mpdf/mpdf#830]: https://github.com/mpdf/mpdf/issues/830
 [mpdf/mpdf#833]: https://github.com/mpdf/mpdf/issues/833
@@ -555,6 +557,7 @@ These changes do not change output.
 [mpdf/mpdf#1168]: https://github.com/mpdf/mpdf/issues/1168
 [mpdf/mpdf#1220]: https://github.com/mpdf/mpdf/issues/1220
 [mpdf/mpdf#1334]: https://github.com/mpdf/mpdf/issues/1334
+[mpdf/mpdf#1350]: https://github.com/mpdf/mpdf/issues/1350
 [mpdf/mpdf#1368]: https://github.com/mpdf/mpdf/issues/1368
 [mpdf/mpdf#1384]: https://github.com/mpdf/mpdf/issues/1384
 [mpdf/mpdf#1405]: https://github.com/mpdf/mpdf/issues/1405
@@ -593,6 +596,7 @@ These changes do not change output.
 [mpdf/mpdf#2244]: https://github.com/mpdf/mpdf/issues/2244
 [mpdf/mpdf#2253]: https://github.com/mpdf/mpdf/pull/2253
 [mpdf/mpdf#2254]: https://github.com/mpdf/mpdf/issues/2254
+[mpdf/mpdf#2293]: https://github.com/mpdf/mpdf/pull/2293
 [#1]: https://github.com/GravityPDF/mpdf/pull/1
 [#2]: https://github.com/GravityPDF/mpdf/pull/2
 [#3]: https://github.com/GravityPDF/mpdf/pull/3
