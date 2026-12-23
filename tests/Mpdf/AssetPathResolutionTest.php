@@ -522,6 +522,27 @@ class AssetPathResolutionTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * With folders listed, a file outside them is refused even when only its percent-decoded name exists
+	 */
+	public function testAFileOutsideTheFoldersIsRefusedUnderItsDecodedName()
+	{
+		$root = sys_get_temp_dir() . '/mpdf-decoded-' . uniqid();
+		mkdir($root . '/allowed', 0777, true);
+		file_put_contents($root . '/outside file.txt', 'outside');
+
+		try {
+			$this->fetcher($this->mpdf(['allowedLocalPaths' => [$root . '/allowed']]))->fetchDataFromPath($root . '/outside%20file.txt');
+			$this->fail('The file outside the allowed folder came back without an error');
+		} catch (AssetFetchingException $e) {
+			$this->assertStringContainsString('outside file.txt', $e->getMessage());
+		} finally {
+			unlink($root . '/outside file.txt');
+			rmdir($root . '/allowed');
+			rmdir($root);
+		}
+	}
+
+	/**
 	 * A stylesheet on a listed share can find the images and stylesheets it refers to in its own folder
 	 */
 	public function testAStylesheetOnAListedShareFindsWhatItNames()
@@ -660,8 +681,8 @@ class AssetPathResolutionTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * An original source holding a null byte, as an image's source percent-decoded from %00 does, comes back empty
-	 * rather than stopping the document
+	 * A path holding a null byte, once percent-decoded or as an image's original source percent-decoded from %00,
+	 * comes back empty rather than stopping the document
 	 *
 	 * @dataProvider allowedLocalPathsSettings
 	 *
@@ -672,6 +693,7 @@ class AssetPathResolutionTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$fetcher = $this->fetcher($this->mpdf(['allowedLocalPaths' => $allowedLocalPaths]));
 
 		$this->assertSame('', $fetcher->fetchDataFromPath(__DIR__ . '/missing%00.png', __DIR__ . "/missing\0.png"));
+		$this->assertSame('', $fetcher->fetchDataFromPath(__DIR__ . '/missing%00.png'));
 		$this->assertFalse(Path::isAllowedLocal(__FILE__ . "\0.png", $allowedLocalPaths));
 		$this->assertSame([], $this->requested);
 	}
@@ -750,6 +772,23 @@ class AssetPathResolutionTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		} finally {
 			unlink($root . '/allowed/inside.txt');
 			rmdir($root . '/allowed');
+			rmdir($root);
+		}
+	}
+
+	/**
+	 * With folders listed, a file inside them is read under its percent-decoded name
+	 */
+	public function testAFileInsideTheFoldersIsReadUnderItsDecodedName()
+	{
+		$root = sys_get_temp_dir() . '/mpdf-decoded-inside-' . uniqid();
+		mkdir($root);
+		file_put_contents($root . '/my file.txt', 'inside');
+
+		try {
+			$this->assertSame('inside', $this->fetcher($this->mpdf(['allowedLocalPaths' => [$root]]))->fetchDataFromPath($root . '/my%20file.txt'));
+		} finally {
+			unlink($root . '/my file.txt');
 			rmdir($root);
 		}
 	}
