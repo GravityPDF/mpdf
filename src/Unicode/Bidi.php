@@ -664,14 +664,11 @@ class Bidi
 			}
 		}
 
-		// Remove any blank chunks made by removing directional codes
-		$numchunks = count($para);
-		for ($nc = ($numchunks - 1); $nc >= 0; $nc--) {
-			if (count($para[$nc][18]['char_data']) == 0) {
-				array_splice($para, $nc, 1);
-			}
-		}
+		// Take out the chunks left empty by removing directional codes. An empty chunk carrying an <a name> target
+		// (index 7) is held back and put back at the end: the passes below expect every chunk to hold a character
+		$targets = self::removeEmptyChunks($para);
 		if ($dir != 'rtl' && !$strongrtl && !$controlchars) {
+			self::putBackTargets($para, $targets);
 			return;
 		}
 
@@ -1019,12 +1016,46 @@ class Bidi
 				OtlData::removeChar($para[$nc][0], $para[$nc][18], "\xe2\x81\xa9", $encoding);
 				preg_replace("/\x{2066}-\x{2069}/u", '', $para[$nc][0]);
 			}
-			// Remove any blank chunks made by removing directional codes
-			for ($nc = ($numchunks - 1); $nc >= 0; $nc--) {
-				if (count($para[$nc][18]['char_data']) == 0) {
-					array_splice($para, $nc, 1);
-				}
+		}
+		self::putBackTargets($para, $targets);
+		if ($controlchars) {
+			self::putBackTargets($para, self::removeEmptyChunks($para));
+		}
+	}
+
+	/**
+	 * Remove the chunks left with no characters
+	 *
+	 * @param array $para The paragraph's chunks
+	 *
+	 * @return array The empty chunks that carry an <a name> target, each with the index to put it back at
+	 */
+	private static function removeEmptyChunks(&$para)
+	{
+		$kept = [];
+		$targets = [];
+		foreach ($para as $chunk) {
+			if (count($chunk[18]['char_data'])) {
+				$kept[] = $chunk;
+			} elseif (!empty($chunk[7])) {
+				$targets[] = [count($kept) + count($targets), $chunk];
 			}
+		}
+		$para = $kept;
+
+		return $targets;
+	}
+
+	/**
+	 * Put back the target chunks removeEmptyChunks() took out
+	 *
+	 * @param array $para The paragraph's chunks
+	 * @param array $targets What removeEmptyChunks() returned
+	 */
+	private static function putBackTargets(&$para, $targets)
+	{
+		foreach ($targets as $target) {
+			array_splice($para, $target[0], 0, [$target[1]]);
 		}
 	}
 
