@@ -114,6 +114,25 @@ class NormalizeProperties
 	}
 
 	/**
+	 * Writes the arguments of each rgb(), hsl() and cmyk() with commas and no whitespace, so a value split on
+	 * whitespace keeps the colour whole: rgb(255, 0, 0) becomes rgb(255,0,0). A spot colour's name can contain
+	 * spaces, so spot() is left alone.
+	 *
+	 * @param string $value Property value
+	 * @return string
+	 */
+	private function compactColorFunctions($value)
+	{
+		if (stripos($value, 'rgb') === false && stripos($value, 'hsl') === false && stripos($value, 'cmyk') === false) {
+			return $value;
+		}
+
+		return preg_replace_callback('/\b(rgba?|hsla?|(?:device-)?cmyka?)\(([^()]*)\)/i', static function ($m) {
+			return $m[1] . '(' . preg_replace('/\s*[,\/]\s*|\s+/', ',', trim($m[2])) . ')';
+		}, $value);
+	}
+
+	/**
 	 * Process FONT shorthand property.
 	 *
 	 * Expands the CSS font shorthand into individual components:
@@ -361,7 +380,7 @@ class NormalizeProperties
 			$this->properties['BORDER-LEFT-WIDTH'] = $e['L'];
 
 		} elseif ($key === 'BORDER-COLOR') {
-			$e = $this->expandShorthandProperty($value);
+			$e = $this->expandShorthandProperty($this->compactColorFunctions($value));
 			if (empty($e)) {
 				return;
 			}

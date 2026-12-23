@@ -203,6 +203,39 @@ class NormalizePropertiesTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
+	 * A colour function in border-color stays whole, whatever whitespace it is written with
+	 *
+	 * @dataProvider providerBorderColorShorthand
+	 *
+	 * @param string $input
+	 * @param string[] $expected
+	 */
+	public function testBorderColorShorthandWithColorFunctions($input, $expected)
+	{
+		$result = $this->normalizeProperties->normalize(['BORDER-COLOR' => $input]);
+		$this->assertSame($expected['T'], $result['BORDER-TOP-COLOR']);
+		$this->assertSame($expected['R'], $result['BORDER-RIGHT-COLOR']);
+		$this->assertSame($expected['B'], $result['BORDER-BOTTOM-COLOR']);
+		$this->assertSame($expected['L'], $result['BORDER-LEFT-COLOR']);
+	}
+
+	/**
+	 * border-color values and the colour each side takes
+	 *
+	 * @return array[]
+	 */
+	public function providerBorderColorShorthand()
+	{
+		return [
+			['hsl(0, 0%, 0%)', ['T' => 'hsl(0,0%,0%)', 'R' => 'hsl(0,0%,0%)', 'B' => 'hsl(0,0%,0%)', 'L' => 'hsl(0,0%,0%)']],
+			['rgba(0, 0, 0, 0.5)', ['T' => 'rgba(0,0,0,0.5)', 'R' => 'rgba(0,0,0,0.5)', 'B' => 'rgba(0,0,0,0.5)', 'L' => 'rgba(0,0,0,0.5)']],
+			['rgb(255, 0, 0) #00ff00', ['T' => 'rgb(255,0,0)', 'R' => '#00ff00', 'B' => 'rgb(255,0,0)', 'L' => '#00ff00']],
+			["red\t\nrgb(0,\n\t255, 0)\nblue\thsl(0, 0%, 50%)", ['T' => 'red', 'R' => 'rgb(0,255,0)', 'B' => 'blue', 'L' => 'hsl(0,0%,50%)']],
+			['cmyk(0, 100, 100, 0)', ['T' => 'cmyk(0,100,100,0)', 'R' => 'cmyk(0,100,100,0)', 'B' => 'cmyk(0,100,100,0)', 'L' => 'cmyk(0,100,100,0)']],
+		];
+	}
+
+	/**
 	 * @dataProvider providerBorderString
 	 */
 	public function testBorderStringNormalization($input, $expected)
