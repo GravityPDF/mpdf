@@ -280,6 +280,7 @@ Bugfixes
 * A table with a background on the table, a row or a cell, drawn first in a `<columns>` column, raised an "Undefined array key" warning. [#552] [#743]
 * Inside `<columns>`, a block with a border and no background raised `Undefined array key "bgcolorarray"` warnings when it held a table, one for each row and repeated header, or a block with an `rgba()` background, one for each line. A block whose background sets no colour, such as `background-color: transparent` or `background: none`, raised one inside any block with no background. [#552] [#748]
 * Ending `<columns>` raised `Undefined array key` and `Trying to access array offset on null` warnings when the content filled the earlier columns and moved on to a column that ended up with nothing in it. [mpdf/mpdf#2214]
+* A table with a negative `margin-bottom` that started where the page had no room left stopped the document with a division by zero error. It now moves to the next page. [mpdf/mpdf#1615]
 * In a UTF-8 document, CSS naming `chelvetica`, `ctimes` or `ccourier` did not draw in the core font. [#467] [#468]
 * The U+200B the line breaker inserts was drawn. [#28]
 * A zero-width space was drawn, and gave no line break, in core fonts and in text written outside `WriteHTML()`. [#463] [#503]
@@ -558,6 +559,7 @@ These changes do not change output.
 [mpdf/mpdf#1368]: https://github.com/mpdf/mpdf/issues/1368
 [mpdf/mpdf#1384]: https://github.com/mpdf/mpdf/issues/1384
 [mpdf/mpdf#1405]: https://github.com/mpdf/mpdf/issues/1405
+[mpdf/mpdf#1615]: https://github.com/mpdf/mpdf/issues/1615
 [mpdf/mpdf#1707]: https://github.com/mpdf/mpdf/issues/1707
 [mpdf/mpdf#1735]: https://github.com/mpdf/mpdf/issues/1735
 [mpdf/mpdf#1775]: https://github.com/mpdf/mpdf/issues/1775
