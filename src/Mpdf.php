@@ -4184,7 +4184,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$ttffile = $this->fontFileFinder->findFontFile($this->fontdata[$family][$stylekey]);
 		$ttfstat = stat($ttffile);
 
-		$TTCfontID = isset($this->fontdata[$family]['TTCfontID'][$stylekey]) ? isset($this->fontdata[$family]['TTCfontID'][$stylekey]) : 0;
+		$TTCfontID = isset($this->fontdata[$family]['TTCfontID'][$stylekey]) ? $this->fontdata[$family]['TTCfontID'][$stylekey] : 0;
 		$fontUseOTL = isset($this->fontdata[$family]['useOTL']) ? $this->fontdata[$family]['useOTL'] : false;
 		$BMPonly = in_array($family, $this->BMPonly) ? true : false;
 
@@ -4206,6 +4206,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if ($this->fontDescriptor != $font['fontmetrics']) {
 			$regenerate = true;
 		} // mPDF 6
+
+		/* The cache may hold another font of the same collection. Caches written before this fix hold
+		 * true for any configured TTCfontID, having read the first font: compared as integers, true
+		 * matches 1 and nothing else */
+		if ((int) (isset($font['TTCfontID']) ? $font['TTCfontID'] : 0) !== (int) $TTCfontID) {
+			$regenerate = true;
+		}
 
 		// A cache written by a release that laid its files out differently cannot be read by this one
 		if (!MetricsGenerator::isCurrent($font)) {
