@@ -20186,7 +20186,8 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					$checkCJK = false;
 				}
 
-				$letters = preg_split('//u', $line);
+				// Core-font text is single-byte and need not be valid UTF-8, so split it by byte
+				$letters = $this->usingCoreFont ? str_split($line) : preg_split('//u', $line);
 				$lastLetter = $letters ? count($letters) - 1 : 0;
 				$leading = "/[" . $this->CJKleading . "]/u";
 				$following = "/[" . $this->CJKfollowing . "]/u";

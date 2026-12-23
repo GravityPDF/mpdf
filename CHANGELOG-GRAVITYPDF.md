@@ -283,6 +283,7 @@ Bugfixes
 * In a UTF-8 document, CSS naming `chelvetica`, `ctimes` or `ccourier` did not draw in the core font. [#467] [#468]
 * The U+200B the line breaker inserts was drawn. [#28]
 * A zero-width space was drawn, and gave no line break, in core fonts and in text written outside `WriteHTML()`. [#463] [#503]
+* In core-font mode, a table with `overflow: wrap` raised `foreach() argument must be of type array|object, false given` for a cell holding a non-breaking space or an accented letter, and that text was left out when checking whether the table was too narrow for its letters. [mpdf/mpdf#1810]
 * When a hyphenation hyphen moved to the next line, its record stayed on the line before. In a bidi paragraph that drew a hyphen in the wrong place and dropped the one that moved. [mpdf/mpdf#1831] [#145]
 * A hyphen inserted at a line break had no bidi direction. It now takes the direction of the word it breaks. [#116] [#137]
 * Automatic hyphenation broke words where their language does not allow it. In German, `Frühstück` broke as `Frühs-tück` and `Bergsteigerdorf` as `Bergs-teigerdorf`; in English, `hyphenation` as `hyphe-nation`. A pattern holding a letter such as ü or ß put its values between the wrong letters, and where patterns overlapped, the last one matched decided instead of the highest. [mpdf/mpdf#2242]
@@ -561,6 +562,7 @@ These changes do not change output.
 [mpdf/mpdf#1707]: https://github.com/mpdf/mpdf/issues/1707
 [mpdf/mpdf#1735]: https://github.com/mpdf/mpdf/issues/1735
 [mpdf/mpdf#1775]: https://github.com/mpdf/mpdf/issues/1775
+[mpdf/mpdf#1810]: https://github.com/mpdf/mpdf/issues/1810
 [mpdf/mpdf#1831]: https://github.com/mpdf/mpdf/issues/1831
 [mpdf/mpdf#1838]: https://github.com/mpdf/mpdf/issues/1838
 [mpdf/mpdf#1888]: https://github.com/mpdf/mpdf/issues/1888
