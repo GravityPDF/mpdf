@@ -26,7 +26,10 @@ final class FormWriter
 		$this->writer = $writer;
 	}
 
-	public function writeFormObjects() // _putformobjects
+	/**
+	 * @param int $resources Object number of the resource dictionary the forms name
+	 */
+	public function writeFormObjects($resources) // _putformobjects
 	{
 		$initialColor = $this->mpdf->initialColor();
 
@@ -46,8 +49,7 @@ final class FormWriter
 				$this->writer->write('/Group ' . ($this->mpdf->n + 1) . ' 0 R');
 			}
 			$this->writer->write('/BBox [' . $info['x'] . ' ' . $info['y'] . ' ' . ($info['w'] + $info['x']) . ' ' . ($info['h'] + $info['y']) . ']');
-			// The graphics states and fonts it names are in the dictionary the pages share
-			$this->writer->write('/Resources 2 0 R');
+			$this->writer->write('/Resources ' . $resources . ' 0 R');
 
 			if ($this->mpdf->compress) {
 				$this->writer->write('/Filter /FlateDecode');
