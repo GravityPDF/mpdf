@@ -58,8 +58,12 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 
 		// Say why an original source on disk was passed over. Only an absolute one is checked, as PHP would look up a
 		// relative one in the working directory rather than under the base path
-		if ($originalSrc && $this->mpdf->basepathIsLocal && $this->isAbsolute($originalSrc) && $this->isFileOutsideFolders($originalSrc)) {
-			$this->logger->warning(sprintf('File "%s" is outside "allowedLocalPaths", so it was not read from disk', $originalSrc), ['context' => LogContext::REMOTE_CONTENT]);
+		if ($originalSrc && $this->mpdf->basepathIsLocal && $this->isAbsolute($originalSrc)) {
+			$outside = $this->fileOutsideFolders($originalSrc);
+
+			if ($outside !== null) {
+				$this->logger->warning(sprintf('File "%s" is outside "allowedLocalPaths", so it was not read from disk', $outside), ['context' => LogContext::REMOTE_CONTENT]);
+			}
 		}
 
 		if ($this->isPathLocal($path)) {
@@ -71,8 +75,10 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 			return $this->usesOtherStreamWrapper($path) ? (string) $this->loadIfOpenable($path, 'through its stream wrapper') : $this->fetchRemoteContent($path);
 		}
 
-		if ($this->isFileOutsideFolders($path)) {
-			throw new AssetFetchingException(sprintf('File "%s" is outside "allowedLocalPaths"', $path));
+		$outside = $this->fileOutsideFolders($path);
+
+		if ($outside !== null) {
+			throw new AssetFetchingException(sprintf('File "%s" is outside "allowedLocalPaths"', $outside));
 		}
 
 		// A missing file comes back empty, so a caller can try another path
@@ -92,15 +98,26 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 	}
 
 	/**
-	 * Whether a path is an existing file outside `allowedLocalPaths`. Never with no folders listed
+	 * The path, as written or percent-decoded, that's an existing file outside `allowedLocalPaths`, or null if
+	 * neither is. Always null with no folders listed
 	 *
 	 * @param string $path
 	 *
-	 * @return bool
+	 * @return string|null
 	 */
-	private function isFileOutsideFolders($path)
+	private function fileOutsideFolders($path)
 	{
-		return $this->mpdf->allowedLocalPaths !== null && Path::resolveOnDisk($path) !== false && !$this->isPathLocal($path);
+		if ($this->mpdf->allowedLocalPaths === null) {
+			return null;
+		}
+
+		foreach ($this->candidates($path) as $candidate) {
+			if (Path::resolveOnDisk($candidate) !== false && !$this->isPathLocal($candidate)) {
+				return $candidate;
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -122,8 +139,14 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 			}
 		}
 
-		if ($path && ($file = $this->fileToRead($path)) !== false) {
-			return (string) $this->loadIfOpenable($file, 'with non-local basepath');
+		foreach ($this->candidates($path) as $candidate) {
+			if ($candidate && ($file = $this->fileToRead($candidate)) !== false) {
+				$data = $this->loadIfOpenable($file, 'with non-local basepath');
+
+				if ($data !== null) {
+					return $data;
+				}
+			}
 		}
 
 		return '';
@@ -165,6 +188,19 @@ class AssetFetcher implements \Psr\Log\LoggerAwareInterface, \Mpdf\AssetFetcherI
 		$wrapper = Path::wrapper($path);
 
 		return $wrapper !== null && !in_array($wrapper, ['http', 'https'], true) && in_array($wrapper, array_map('strtolower', \stream_get_wrappers()), true);
+	}
+
+	/**
+	 * The path as written and percent-decoded. A path taken from a URL, such as a stylesheet's url(), may have its
+	 * spaces and brackets percent-encoded
+	 *
+	 * @param string $path
+	 *
+	 * @return string[]
+	 */
+	private function candidates($path)
+	{
+		return array_unique([$path, rawurldecode($path)]);
 	}
 
 	public function fetchRemoteContent($path)
