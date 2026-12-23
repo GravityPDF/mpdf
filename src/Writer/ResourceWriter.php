@@ -113,7 +113,14 @@ final class ResourceWriter implements \Psr\Log\LoggerAwareInterface
 
 		$this->imageWriter->writeImages();
 
-		$this->formWriter->writeFormObjects();
+		// The forms get a dictionary of their own: the pages' one lists the forms, and patterns that draw them, so a
+		// form naming it would contain itself, which Adobe Acrobat reports as an error on the page
+		$formResources = 0;
+		if (count($this->mpdf->formobjects)) {
+			$this->writer->object(false, true);
+			$formResources = $this->mpdf->n;
+		}
+		$this->formWriter->writeFormObjects($formResources);
 
 		$this->mpdf->writeImportedPagesAndResolvedObjects();
 
@@ -123,6 +130,39 @@ final class ResourceWriter implements \Psr\Log\LoggerAwareInterface
 		// Resource dictionary
 		$this->mpdf->offsets[2] = $this->mpdf->buffer->getLength();
 		$this->writer->write('2 0 obj');
+		$this->writeResourceDictionary(false);
+		$this->writer->write('endobj');
+
+		if ($formResources) {
+			$this->writer->object($formResources);
+			$this->writeResourceDictionary(true);
+			$this->writer->write('endobj');
+		}
+
+		$this->bookmarkWriter->writeBookmarks();
+
+		if (!empty($this->mpdf->js)) {
+			$this->javaScriptWriter->writeJavascript();
+		}
+
+		if ($this->mpdf->encrypted) {
+			$this->writer->object();
+			$this->mpdf->enc_obj_id = $this->mpdf->n;
+			$this->writer->write('<<');
+			$this->metadataWriter->writeEncryption();
+			$this->writer->write('>>');
+			$this->writer->write('endobj');
+		}
+	}
+
+	/**
+	 * Write a resource dictionary naming everything the document's content streams use. The one for forms leaves
+	 * out the forms and the patterns: a form's content draws neither, and a pattern can draw a form.
+	 *
+	 * @param bool $forForms
+	 */
+	private function writeResourceDictionary($forForms)
+	{
 		$this->writer->write('<</ProcSet [/PDF /Text /ImageB /ImageC /ImageI]');
 
 		$this->writer->write('/Font <<');
@@ -182,13 +222,15 @@ final class ResourceWriter implements \Psr\Log\LoggerAwareInterface
 		}
 		/* -- END BACKGROUNDS -- */
 
-		if (count($this->mpdf->images) || count($this->mpdf->formobjects) || count($this->mpdf->getImportedPages())) {
+		if (count($this->mpdf->images) || (!$forForms && count($this->mpdf->formobjects)) || count($this->mpdf->getImportedPages())) {
 			$this->writer->write('/XObject <<');
 			foreach ($this->mpdf->images as $image) {
 				$this->writer->write('/I' . $image['i'] . ' ' . $image['n'] . ' 0 R');
 			}
-			foreach ($this->mpdf->formobjects as $formobject) {
-				$this->writer->write('/FO' . $formobject['i'] . ' ' . $formobject['n'] . ' 0 R');
+			if (!$forForms) {
+				foreach ($this->mpdf->formobjects as $formobject) {
+					$this->writer->write('/FO' . $formobject['i'] . ' ' . $formobject['n'] . ' 0 R');
+				}
 			}
 			/* -- IMPORTS -- */
 			foreach ($this->mpdf->getImportedPages() as $pageData) {
@@ -200,7 +242,7 @@ final class ResourceWriter implements \Psr\Log\LoggerAwareInterface
 
 		/* -- BACKGROUNDS -- */
 
-		if (count($this->mpdf->patterns)) {
+		if (!$forForms && count($this->mpdf->patterns)) {
 			$this->writer->write('/Pattern <<');
 			foreach ($this->mpdf->patterns as $k => $patterns) {
 				$this->writer->write('/P' . $k . ' ' . $patterns['n'] . ' 0 R');
@@ -223,21 +265,5 @@ final class ResourceWriter implements \Psr\Log\LoggerAwareInterface
 		}
 
 		$this->writer->write('>>');
-		$this->writer->write('endobj'); // end resource dictionary
-
-		$this->bookmarkWriter->writeBookmarks();
-
-		if (!empty($this->mpdf->js)) {
-			$this->javaScriptWriter->writeJavascript();
-		}
-
-		if ($this->mpdf->encrypted) {
-			$this->writer->object();
-			$this->mpdf->enc_obj_id = $this->mpdf->n;
-			$this->writer->write('<<');
-			$this->metadataWriter->writeEncryption();
-			$this->writer->write('>>');
-			$this->writer->write('endobj');
-		}
 	}
 }

@@ -58,7 +58,8 @@ class PDFATest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	}
 
 	/**
-	 * An SVG's form XObject names the shared resource dictionary, which PDF/A-2 and PDF/A-3 require
+	 * An SVG's form XObject names a resource dictionary, which PDF/A-2 and PDF/A-3 require: its own, not the
+	 * pages' one that lists the form itself
 	 *
 	 * @dataProvider pdfaVersionProvider
 	 *
@@ -72,8 +73,9 @@ class PDFATest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 		$output = $this->mpdf->Output(null, 'S');
 
 		$this->assertSame(1, preg_match('~<</Type /XObject\s+/Subtype /Form\s+(.*?)>>\s*stream~s', $output, $form));
-		$this->assertStringContainsString('/Resources 2 0 R', $form[1]);
-		$this->assertMatchesRegularExpression('~\n2 0 obj\s*<</ProcSet~', $output);
+		$this->assertSame(1, preg_match('~/Resources (\d+) 0 R~', $form[1], $resources));
+		$this->assertNotSame('2', $resources[1]);
+		$this->assertMatchesRegularExpression('~\n' . $resources[1] . ' 0 obj\s*<</ProcSet~', $output);
 	}
 
 	/**
