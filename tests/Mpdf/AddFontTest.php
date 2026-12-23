@@ -5,6 +5,8 @@ namespace Mpdf;
 class AddFontTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 {
 
+	use \Mpdf\Fonts\TempFontDirectory;
+
 	/**
 	 * @var \Mpdf\Mpdf
 	 */
@@ -20,6 +22,39 @@ class AddFontTest extends \Yoast\PHPUnitPolyfills\TestCases\TestCase
 	public function testAddFont()
 	{
 		$this->mpdf->AddFont('sun-exta');
+	}
+
+	/**
+	 * GSUB and GPOS tables cut short in a cache written before mPDF read whole tables from a stream returning partial
+	 * reads are rebuilt from the font rather than served again
+	 */
+	public function testOtlTablesCutShortInAnOlderCacheAreRebuilt()
+	{
+		$this->makeTempFontDirectory('otl-cache');
+		$cacheDir = $this->tempDir . '/mpdf/ttfontdata/';
+		$tablesFile = $cacheDir . 'dejavusanscondensed.GSUBGPOStables.dat';
+		$metricsFile = $cacheDir . 'dejavusanscondensed.mtx.json';
+
+		try {
+			(new Mpdf(['tempDir' => $this->tempDir]))->AddFont('dejavusanscondensed');
+			$tables = file_get_contents($tablesFile);
+			$gdef = json_decode(file_get_contents($cacheDir . 'dejavusanscondensed.GDEFdata.json'), true);
+
+			// GPOS cut at the first stream read, as reading the font through a stream returning at most 8192 bytes left it
+			file_put_contents($tablesFile, substr($tables, 0, $gdef['GSUB_length'] + 8192));
+			// Format 1 is the last written before tables were read whole
+			$metrics = json_decode(file_get_contents($metricsFile), true);
+			$metrics['cacheFormat'] = 1;
+			file_put_contents($metricsFile, json_encode($metrics));
+
+			$mpdf = new Mpdf(['tempDir' => $this->tempDir]);
+			$mpdf->WriteHTML('<p style="font-family: dejavusanscondensed" dir="rtl">בְּרֵאשִׁית בָּרָא</p>');
+
+			// Compared by hash, so a failure does not print the table bytes
+			$this->assertSame(sha1($tables), sha1(file_get_contents($tablesFile)));
+		} finally {
+			$this->removeTempFontDirectory();
+		}
 	}
 
 	public function testAddUnsupportedFont()
