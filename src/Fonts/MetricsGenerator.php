@@ -10,10 +10,14 @@ class MetricsGenerator
 
 	/**
 	 * What generateMetrics() writes, in the font's metrics and the files beside them. Raise it whenever
-	 * that changes. Mpdf::fontMetrics() compares it and regenerates on a mismatch, so a cache from before
-	 * the font's ranges were written gains them on its next load.
+	 * that changes, or when caches already written can hold data a fix has since corrected.
+	 * Mpdf::fontMetrics() compares it and regenerates on a mismatch, so a cache from before the font's
+	 * ranges were written gains them on its next load.
+	 *
+	 * 2: GSUB and GPOS are cached whole. Format 1 could hold them cut short where the font was read
+	 * through a stream that returns partial reads.
 	 */
-	const CACHE_FORMAT = 1;
+	const CACHE_FORMAT = 2;
 
 	/**
 	 * Whether cached metrics are in the shape this release writes - see CACHE_FORMAT
