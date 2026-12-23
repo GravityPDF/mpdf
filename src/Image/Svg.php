@@ -30,6 +30,11 @@ class Svg
 {
 
 	/**
+	 * A number in an SVG path's data, such as 10, -.5 or 1e2
+	 */
+	const PATH_NUMBER = '[-+]?(?:\d+\.\d+|\d+|\.\d+)(?:[eE][-+]?\d+)?';
+
+	/**
 	 * ATM marked as public in spite of xml handling callbacks
 	 *
 	 * @var \Mpdf\Mpdf
@@ -1695,17 +1700,19 @@ class Svg
 
 		$start = [$this->xbase, -$this->ybase];
 
-		// taken from https://github.com/PhenX/php-svg-lib/blob/master/src/Svg/Tag/Path.php#L47
-		// Handle args like: a5.38022,5.38022,0,0,1-2.4207.72246,4.50524,4.50524,0,0,1-3.12681-1.33942,9.67442,9.67442,0,0,1-2.38273-3.016,1.87506,1.87506,0,0,1,.34979-2.43562
-		preg_match_all('/([-+]?((\d+\.\d+)|((\d+)|(\.\d+)))(?:e[-+]?\d+)?)/i', $arguments, $a, PREG_PATTERN_ORDER);
-		$a = $a[0];
+		$lowerCommand = strtolower($command);
+
+		if ($lowerCommand === 'a') {
+			$a = $this->arcArguments($arguments);
+		} else {
+			// taken from https://github.com/PhenX/php-svg-lib/blob/master/src/Svg/Tag/Path.php#L47
+			// Handles numbers that run together, like: 1-2.4207.72246
+			preg_match_all('/' . self::PATH_NUMBER . '/', $arguments, $a);
+			$a = $a[0];
+		}
 
 		//	if the command is a capital letter, the coords go absolute, otherwise relative
-		if (strtolower($command) == $command) {
-			$relative = true;
-		} else {
-			$relative = false;
-		}
+		$relative = $lowerCommand == $command;
 
 
 		$argumentCount = count($a);
@@ -2106,17 +2113,7 @@ class Svg
 
 				for ($i = 0; $i < $argumentCount; $i += 7) {
 
-					$rx = isset($a[$i]) ? $a[$i] : 0;
-					$ry = isset($a[$i + 1]) ? $a[$i + 1] : 0;
-
-					// x-axis-rotation
-					$angle = isset($a[$i + 2]) ? $a[$i + 2] : 0;
-
-					$largeArcFlag = isset($a[$i + 3]) ? $a[$i + 3] : 0;
-					$sweepFlag = isset($a[$i + 4]) ? $a[$i + 4] : 0;
-
-					$x2 = isset($a[$i + 5]) ? $a[$i + 5] : 0;
-					$y2 = isset($a[$i + 6]) ? $a[$i + 6] : 0;
+					list($rx, $ry, $angle, $largeArcFlag, $sweepFlag, $x2, $y2) = array_map('floatval', array_slice($a, $i, 7));
 
 					$x1 = $this->xbase;
 					$y1 = -$this->ybase;
@@ -2124,8 +2121,8 @@ class Svg
 					if ($relative) {
 						$x2 = $this->xbase + $x2;
 						$y2 = -$this->ybase + $y2;
-						$this->xbase += isset($a[$i + 5]) ? $a[$i + 5] : 0;
-						$this->ybase += isset($a[$i + 6]) ? -$a[$i + 6] : 0;
+						$this->xbase += $a[$i + 5];
+						$this->ybase -= $a[$i + 6];
 					} else {
 						$this->xbase = $x2;
 						$this->ybase = -$y2;
@@ -2169,6 +2166,34 @@ class Svg
 		$this->pathBBox[3] = $maxb - $this->pathBBox[1];
 
 		return $path_cmd;
+	}
+
+	/**
+	 * Read an arc command's arguments in sevens: rx, ry, rotation, the two flags, x and y. A flag is the single
+	 * character 0 or 1, so "0110 5" is the flags 0 and 1 and then 10 and 5. Reading stops at the first group that is
+	 * short or has a flag that is not 0 or 1, keeping the groups before it.
+	 *
+	 * @param string $arguments
+	 *
+	 * @return string[]
+	 */
+	private function arcArguments($arguments)
+	{
+		// Atomic, so a number is never split to find a flag: "10 10 0 2 1 10 5" must not match as 1, 0, 10, 0, ...
+		$number = '[\s,]*((?>' . self::PATH_NUMBER . '))';
+		$flag = '[\s,]*([01])';
+
+		// \G starts each group where the last one ended, so matching stops at the first group that does not fit
+		preg_match_all('/\G' . $number . $number . $number . $flag . $flag . $number . $number . '/', $arguments, $groups, PREG_SET_ORDER);
+
+		$values = [];
+		foreach ($groups as $group) {
+			foreach (array_slice($group, 1) as $value) {
+				$values[] = $value;
+			}
+		}
+
+		return $values;
 	}
 
 	function Arcto($x1, $y1, $x2, $y2, $rx, $ry, $angle, $largeArcFlag, $sweepFlag)
